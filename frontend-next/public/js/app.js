@@ -2562,7 +2562,7 @@ function initBrainCustom3D(tumorData) {
                                 // strongly; depthWrite off prevents brain from
                                 // occluding the tumor's render order.
                                 c.material = new THREE.MeshPhongMaterial({
-                                    color: 0xe8c9bc, transparent: true, opacity: 0.28,
+                                    color: 0xe8c9bc, transparent: true, opacity: 0.34,
                                     emissive: 0x2a1418, emissiveIntensity: 0.08,
                                     side: THREE.DoubleSide, depthWrite: false,
                                     shininess: 30, specular: 0xffe6e0,
@@ -2638,18 +2638,30 @@ function updateBrainCustomTumor(tumorData) {
 // (vertices in normalized [0,1] coords + face indices). One mesh per BraTS
 // class (NCR / ED / ET), each translucent and colored to match the 2D
 // segmentation overlay.
+// Kéo một điểm vào sâu trong elip thể tích não: u phải nằm trong nhu mô,
+// không được lộ ra mặt vỏ não. Phần vượt quá `lim` bị nén mạnh về phía tâm.
+function tumorInsideBrain(p, b) {
+    var lim = 0.4;
+    var r = Math.sqrt((p.x / b.x) * (p.x / b.x) + (p.y / b.y) * (p.y / b.y) + (p.z / b.z) * (p.z / b.z));
+    if (r > lim) {
+        var k = (lim + (r - lim) * 0.2) / r;
+        p.x *= k; p.y *= k; p.z *= k;
+    }
+    return p;
+}
+
 function renderTumorMesh(tumorMesh, b) {
     var maxB = Math.max(b.x, b.y, b.z);
-    var fill = 0.85;
+    var fill = 0.7;
     // BraTS palette — must match the 2D nilearn overlay so the user can
     // cross-reference what they see in the slice panels.
     var palette = {
-        'ed':  { color: 0xffd84a, emissive: 0x554200, opacity: 0.45 },
-        'ncr': { color: 0xff2a44, emissive: 0x661018, opacity: 0.88 },
-        'et':  { color: 0xff44b4, emissive: 0x5a1244, opacity: 0.85 },
+        'ed':  { color: 0xc99a3c, emissive: 0x3a2a08, opacity: 0.32 },
+        'ncr': { color: 0x9c2a3a, emissive: 0x2a0a10, opacity: 0.9 },
+        'et':  { color: 0xb5455f, emissive: 0x2e1020, opacity: 0.88 },
     };
     // Render ED first (large halo of edema) so NCR + ET show through on top
-    var renderOrder = { 'ed': 9, 'ncr': 11, 'et': 12 };
+    var renderOrder = { 'ed': -3, 'ncr': -2, 'et': -1 };
 
     var totalFaces = 0;
     var centroidSum = new THREE.Vector3();
@@ -2675,9 +2687,10 @@ function renderTumorMesh(tumorMesh, b) {
             var ny = nyN * 2 - 1;
             var nz = nzN * 2 - 1;
             // World coords (same mapping as voxel-cloud renderer)
-            positions[i]     = -nx * b.x * fill;   // radiological L/R flip
-            positions[i + 1] = -ny * b.y * fill;   // image-top → world-up
-            positions[i + 2] =  nz * b.z * fill;
+            var ip = tumorInsideBrain({ x: -nx * b.x * fill, y: -ny * b.y * fill, z: nz * b.z * fill }, b);
+            positions[i]     = ip.x;   // radiological L/R flip
+            positions[i + 1] = ip.y;   // image-top → world-up
+            positions[i + 2] = ip.z;
             centroidSum.x += positions[i];
             centroidSum.y += positions[i + 1];
             centroidSum.z += positions[i + 2];
@@ -2692,19 +2705,19 @@ function renderTumorMesh(tumorMesh, b) {
         geo.computeBoundingSphere();
 
         var p = palette[key];
-        var mat = new THREE.MeshPhongMaterial({
+        // Vật liệu mờ như mô: không bóng, không phát sáng neon
+        var mat = new THREE.MeshStandardMaterial({
             color: p.color,
             transparent: true, opacity: p.opacity,
-            emissive: p.emissive, emissiveIntensity: 0.55,
+            emissive: p.emissive, emissiveIntensity: 0.4,
             depthTest: false, depthWrite: false,
             side: THREE.DoubleSide,
-            shininess: 35, specular: 0xffffff,
-            flatShading: false,
+            roughness: 0.92, metalness: 0,
         });
         var mesh = new THREE.Mesh(geo, mat);
         mesh.renderOrder = renderOrder[key];
         mesh.userData.classKey = key;
-        mesh.userData.baseEmissive = 0.55;
+        mesh.userData.baseEmissive = 0.4;
         brainCustomScene.add(mesh);
         brainCustomTumorParts.push(mesh);
         totalFaces += data.faceCount || (srcF.length / 3);
@@ -2720,7 +2733,7 @@ function renderTumorMesh(tumorMesh, b) {
     // brain, but with translucent cortex it reads as a pink stick coming out
     // of the tumor — anatomically misleading. Dropped.)
     var centroid = centroidSum.divideScalar(centroidCount);
-    var light = new THREE.PointLight(0xff3355, 1.4, maxB * 1.4);
+    var light = new THREE.PointLight(0xff3355, 0.5, maxB * 1.0);
     light.position.copy(centroid);
     brainCustomScene.add(light);
     brainCustomTumorParts.push(light);
@@ -2734,7 +2747,7 @@ function renderTumorMesh(tumorMesh, b) {
 function renderTumorVoxelCloud(voxelCloud, b) {
     var grid = voxelCloud.gridSize || 128;
     var maxB = Math.max(b.x, b.y, b.z);
-    var fill = 0.85;   // keep cloud well inside the brain cortex
+    var fill = 0.7;   // keep cloud well inside the brain cortex
 
     var ncrN = ((voxelCloud.ncr || []).length / 3) | 0;
     var edN  = ((voxelCloud.ed  || []).length / 3) | 0;
@@ -2755,9 +2768,9 @@ function renderTumorVoxelCloud(voxelCloud, b) {
 
     // BraTS-style color palette (matches the segmentation overlay on the left)
     var classes = [
-        { key: 'ed',  color: 0xffd84a, emissive: 0x66520a, opacity: 0.70, label: 'ED'  },
-        { key: 'ncr', color: 0xff2a44, emissive: 0x661018, opacity: 0.92, label: 'NCR' },
-        { key: 'et',  color: 0xff44b4, emissive: 0x5a1244, opacity: 0.92, label: 'ET'  },
+        { key: 'ed',  color: 0xc99a3c, emissive: 0x3a2a08, opacity: 0.40, label: 'ED'  },
+        { key: 'ncr', color: 0x9c2a3a, emissive: 0x2a0a10, opacity: 0.9, label: 'NCR' },
+        { key: 'et',  color: 0xb5455f, emissive: 0x2e1020, opacity: 0.9, label: 'ET'  },
     ];
 
     classes.forEach(function (cls) {
@@ -2766,16 +2779,16 @@ function renderTumorVoxelCloud(voxelCloud, b) {
         if (count === 0) return;
 
         var geo = new THREE.BoxGeometry(cubeSize, cubeSize, cubeSize);
-        var mat = new THREE.MeshPhongMaterial({
+        var mat = new THREE.MeshStandardMaterial({
             color: cls.color, transparent: true, opacity: cls.opacity,
-            emissive: cls.emissive, emissiveIntensity: 0.85,
+            emissive: cls.emissive, emissiveIntensity: 0.4,
             depthTest: false, depthWrite: false,
-            shininess: 20, specular: 0xffffff,
+            roughness: 0.92, metalness: 0,
         });
         var mesh = new THREE.InstancedMesh(geo, mat, count);
-        mesh.renderOrder = 10;
+        mesh.renderOrder = -2;
         mesh.userData.classKey = cls.key;
-        mesh.userData.baseEmissive = 0.85;
+        mesh.userData.baseEmissive = 0.4;
 
         var dummy = new THREE.Object3D();
         for (var i = 0; i < count; i++) {
@@ -2786,11 +2799,8 @@ function renderTumorVoxelCloud(voxelCloud, b) {
             var nx = (vx / grid) * 2 - 1;
             var ny = (vy / grid) * 2 - 1;
             var nz = (vz / grid) * 2 - 1;
-            dummy.position.set(
-                -nx * b.x * fill,    // radiological L/R flip
-                -ny * b.y * fill,    // image-top → world-up
-                 nz * b.z * fill,
-            );
+            var vp = tumorInsideBrain({ x: -nx * b.x * fill, y: -ny * b.y * fill, z: nz * b.z * fill }, b);
+            dummy.position.set(vp.x, vp.y, vp.z);
             // Random tilt per cube to break up the regular voxel grid look
             dummy.rotation.set(
                 (vx * 0.37) % 1.2,
@@ -2817,14 +2827,11 @@ function renderTumorVoxelCloud(voxelCloud, b) {
     var ncx = (allX / allN / grid) * 2 - 1;
     var ncy = (allY / allN / grid) * 2 - 1;
     var ncz = (allZ / allN / grid) * 2 - 1;
-    var wpos = new THREE.Vector3(
-        -ncx * b.x * fill,
-        -ncy * b.y * fill,
-         ncz * b.z * fill,
-    );
+    var wpos = new THREE.Vector3(-ncx * b.x * fill, -ncy * b.y * fill, ncz * b.z * fill);
+    tumorInsideBrain(wpos, b);
 
     // Subtle red point light to make surrounding cortex glow faintly
-    var light = new THREE.PointLight(0xff3355, 1.4, maxB * 1.4);
+    var light = new THREE.PointLight(0xff3355, 0.5, maxB * 1.0);
     light.position.copy(wpos);
     brainCustomScene.add(light);
     brainCustomTumorParts.push(light);
@@ -2892,11 +2899,11 @@ function addBrainCustomTumor(tumorData) {
     var nx = (c.x / 128) * 2 - 1;        // -1..+1
     var ny = (c.y / 128) * 2 - 1;
     var nz = (c.z / 128) * 2 - 1;
-    var pos = {
+    var pos = tumorInsideBrain({
         x: -nx * b.x * 0.55,    // flip X for radiological consistency
         y: -ny * b.y * 0.55,    // image-top → upper in 3D
         z:  nz * b.z * 0.55,
-    };
+    }, b);
 
     // Tumor size proportional to bbox extent, with a higher floor so the
     // tumor is ALWAYS clearly visible against the brain (even tiny LIDC
@@ -2927,15 +2934,15 @@ function addBrainCustomTumor(tumorData) {
         pAttr.setXYZ(i, v.x, v.y, v.z);
     }
     blobGeo.computeVertexNormals();
-    var tumor = new THREE.Mesh(blobGeo, new THREE.MeshPhongMaterial({
-        color: 0xff2a44, transparent: true, opacity: 0.92,
-        emissive: 0xaa0011, emissiveIntensity: 0.75,
-        shininess: 50, specular: 0xff8888,
+    var tumor = new THREE.Mesh(blobGeo, new THREE.MeshStandardMaterial({
+        color: 0x9c2a3a, transparent: true, opacity: 0.9,
+        emissive: 0x2a0a10, emissiveIntensity: 0.4,
+        roughness: 0.92, metalness: 0,
         depthTest: false, depthWrite: false,
     }));
     tumor.scale.set(sizeX, sizeY, sizeZ);
     tumor.position.set(pos.x, pos.y, pos.z);
-    tumor.renderOrder = 10;
+    tumor.renderOrder = -2;
     brainCustomScene.add(tumor);
     brainCustomTumorParts.push(tumor);
 
@@ -2944,18 +2951,18 @@ function addBrainCustomTumor(tumorData) {
     var halo = new THREE.Mesh(
         new THREE.SphereGeometry(glowR * 1.4, 24, 16),
         new THREE.MeshBasicMaterial({
-            color: 0xff3355, transparent: true, opacity: 0.20,
+            color: 0xc0405a, transparent: true, opacity: 0.08,
             side: THREE.BackSide,
             depthTest: false, depthWrite: false,
         })
     );
     halo.position.copy(tumor.position);
-    halo.renderOrder = 9;
+    halo.renderOrder = -3;
     brainCustomScene.add(halo);
     brainCustomTumorParts.push(halo);
 
     // Point light at tumor — illuminates surrounding cortex with red glow
-    var light = new THREE.PointLight(0xff2244, 1.6, glowR * 4);
+    var light = new THREE.PointLight(0xff2244, 0.5, glowR * 3);
     light.position.copy(tumor.position);
     brainCustomScene.add(light);
     brainCustomTumorParts.push(light);
@@ -5132,9 +5139,37 @@ function computeLungTumorPosition(anatomical, bounds) {
 // Move the tumor mesh + every related part (wireframe, glow shells, point
 // light) to a new position. Called after the GLB lung model has loaded so
 // we can use its actual bounds.
+// Đặt u vào đúng thân phổi: bắn tia dọc trục z qua (x, y), lấy điểm giữa
+// mặt trước và mặt sau của mô hình. Nếu tia trượt (đang ở ngoài hình chiếu
+// của phổi) thì dịch dần về tâm phổi đó cho đến khi trúng.
+function fitLungTumorInside(pos, bounds) {
+    var model = window._lungModelObj;
+    if (!model || typeof THREE.Raycaster === 'undefined' || !bounds) return pos;
+    var meshes = [];
+    model.traverse(function (c) { if (c.isMesh) meshes.push(c); });
+    if (!meshes.length) return pos;
+    var ray = new THREE.Raycaster();
+    var zTop = bounds.max.z + 5;
+    var cx = pos.x, cy = pos.y;
+    var lungCx = (bounds.min.x + bounds.max.x) / 2 + (pos.x < (bounds.min.x + bounds.max.x) / 2 ? -1 : 1) * (bounds.max.x - bounds.min.x) * 0.25;
+    var lungCy = (bounds.min.y + bounds.max.y) / 2;
+    for (var i = 0; i < 10; i++) {
+        ray.set(new THREE.Vector3(cx, cy, zTop), new THREE.Vector3(0, 0, -1));
+        var hits = ray.intersectObjects(meshes, false);
+        if (hits.length >= 2) {
+            var zs = hits.map(function (h) { return h.point.z; });
+            var zMax = Math.max.apply(null, zs), zMin = Math.min.apply(null, zs);
+            if (zMax - zMin > 0.6) return { x: cx, y: cy, z: (zMax + zMin) / 2 };
+        }
+        cx += (lungCx - cx) * 0.2;
+        cy += (lungCy - cy) * 0.2;
+    }
+    return pos;
+}
+
 function repositionLungTumor(bounds) {
     if (!lungTumorMesh || !window._lungTumorAnatomical) return;
-    var pos = computeLungTumorPosition(window._lungTumorAnatomical, bounds);
+    var pos = fitLungTumorInside(computeLungTumorPosition(window._lungTumorAnatomical, bounds), bounds);
     lungTumorMesh.position.set(pos.x, pos.y, pos.z);
     lungTumorParts.forEach(function (p) {
         if (p && p.position) p.position.set(pos.x, pos.y, pos.z);
@@ -5236,6 +5271,7 @@ function initLung3D(tumorData) {
                 side: THREE.DoubleSide, depthWrite: false,
                 emissive: 0x114455, emissiveIntensity: 0.15,
               });
+              c.renderOrder = 5;   // vẽ sau u để lớp phổi phủ lên, u nằm bên trong
             }
           });
           console.log('[Lung3D] Meshes found:', mc);
@@ -5251,6 +5287,8 @@ function initLung3D(tumorData) {
           model.scale.setScalar(sc);
           model.position.set(-ct.x * sc, -ct.y * sc, -ct.z * sc);
           lungScene.add(model);
+          model.updateMatrixWorld(true);
+          window._lungModelObj = model;
 
           // Recompute after transform
           var finalBox = new THREE.Box3().setFromObject(model);
@@ -5427,9 +5465,10 @@ function initLung3D(tumorData) {
         // Reset list of meshes to follow the tumor
         lungTumorParts = [];
 
-        lungTumorMesh = new THREE.Mesh(tumorGeo, new THREE.MeshLambertMaterial({
-          color: 0xff3355, transparent: true, opacity: 0.92,
-          emissive: 0x661111, emissiveIntensity: 0.55,
+        lungTumorMesh = new THREE.Mesh(tumorGeo, new THREE.MeshStandardMaterial({
+          color: 0xa82c3e, transparent: true, opacity: 0.92,
+          emissive: 0x2a0a10, emissiveIntensity: 0.4,
+          roughness: 0.92, metalness: 0,
           side: THREE.DoubleSide,
         }));
         lungTumorMesh.position.set(cx3d, cy3d, cz3d);
@@ -5438,7 +5477,7 @@ function initLung3D(tumorData) {
 
         // Wireframe outline
         var wireMesh = new THREE.Mesh(tumorGeo.clone(), new THREE.MeshBasicMaterial({
-          color: 0xff5577, wireframe: true, transparent: true, opacity: 0.18,
+          color: 0xc0405a, wireframe: true, transparent: true, opacity: 0.0,
         }));
         wireMesh.position.copy(lungTumorMesh.position);
         wireMesh.scale.set(1.04, 1.04, 1.04);
@@ -5452,8 +5491,8 @@ function initLung3D(tumorData) {
           var gg = new THREE.Mesh(
             new THREE.SphereGeometry(glowR * s, 16, 12),
             new THREE.MeshBasicMaterial({
-              color: 0xff3355, transparent: true,
-              opacity: 0.05 - i * 0.02,
+              color: 0xc0405a, transparent: true,
+              opacity: 0.03 - i * 0.012,
               side: THREE.BackSide,
             })
           );
@@ -5475,10 +5514,10 @@ function initLung3D(tumorData) {
         var rz = TUMOR_WORLD_SIZE * 0.5 * 0.78;
         lungTumorMesh = new THREE.Mesh(
           new THREE.SphereGeometry(1, 40, 28),
-          new THREE.MeshPhongMaterial({
-            color: 0xff3355, transparent: true, opacity: 0.95,
-            emissive: 0x661111, emissiveIntensity: 0.45,
-            shininess: 60, specular: 0xffaaaa,
+          new THREE.MeshStandardMaterial({
+            color: 0xa82c3e, transparent: true, opacity: 0.93,
+            emissive: 0x2a0a10, emissiveIntensity: 0.4,
+            roughness: 0.92, metalness: 0,
           })
         );
         lungTumorMesh.scale.set(rx, ry, rz);
@@ -5489,7 +5528,7 @@ function initLung3D(tumorData) {
       }
 
       // Point light at tumor (range scaled to 12u lung)
-      var tLt = new THREE.PointLight(0xff2244, 0.8, 8);
+      var tLt = new THREE.PointLight(0xff2244, 0.35, 6);
       tLt.position.copy(lungTumorMesh.position);
       lungScene.add(tLt);
       lungTumorParts.push(tLt);
@@ -5633,7 +5672,7 @@ function disposeLung3D() {
     lungCamera = null;
     lungRenderer = null;
     lungControls = null;
-    lungTumorMesh = null;
+    lungTumorMesh = null; window._lungModelObj = null;
     lungTumorGlow = null;
     lungParticles = null;
     lung3dInitialized = false;

@@ -7,28 +7,51 @@
    · cỡ chữ cố định (12 / 13 / 14 / 16 / 20 / 28), không co giãn
    · màu nhấn cam chỉ dùng cho hành động chính và mục đang chọn
    · chuyển động 150–200 ms, chỉ để báo trạng thái
-   Cảnh: phòng kỹ năng đã giảm đèn để nhìn rõ phẫu trường, nên luôn tối
-   (data-theme="dark" trên .simlab lấy bộ token tối của trang chính).
+   Giao diện sáng Clinical Blue, đồng bộ với phòng đọc AI; riêng vùng xem
+   phẫu trường đặt trên giếng xanh đậm.
    ============================================================ */
 
 html:has(.simlab),
 html:has(.simlab) body {
-  background: oklch(0.13 0.008 30);
+  background: oklch(0.968 0.016 250);
 }
 
 .simlab {
-  --bg: var(--surface);
-  --panel: var(--surface-2);
+  /* Bảng màu Clinical Blue, cùng bộ với phòng đọc AI (legacy.html).
+     Khai báo lại toàn bộ token ở đây để trang luôn sáng, không phụ thuộc
+     nút sáng/tối của trang chính. Riêng vùng xem video và ảnh mổ dùng
+     giếng xanh đậm (--canvas) để nhìn rõ phẫu trường. */
+  --surface:    oklch(0.995 0.004 250);
+  --surface-2:  oklch(0.95 0.024 250);
+  --hairline:   oklch(0.905 0.028 252);
+  --hairline-2: oklch(0.83 0.055 252);
+  --canvas:     oklch(0.22 0.045 262);
+  --canvas-2:   oklch(0.28 0.06 260);
+  --ink-95: oklch(0.27 0.08 261);
+  --ink-80: oklch(0.4 0.058 257);
+  --ink-60: oklch(0.52 0.045 255);
+  --ink-40: oklch(0.62 0.04 255);
+  --ink-25: oklch(0.8 0.03 255);
+  --marker: oklch(0.582 0.191 256.4);
+  --marker-2: oklch(0.368 0.13 259.2);
+  --brand-blue: oklch(0.582 0.191 256.4);
+  --font-sans: var(--sim-font), 'Be Vietnam Pro', 'Inter', system-ui, sans-serif;
+
+  --bg: transparent;
+  --panel: oklch(0.95 0.024 250);
   --line: var(--hairline);
   --line-2: var(--hairline-2);
   --accent: var(--marker);
-  --on-accent: oklch(0.14 0.012 30);
-  --ok: oklch(0.78 0.13 150);
-  --warn: oklch(0.82 0.14 82);
-  --bad: oklch(0.70 0.19 25);
-  --radius: 6px;
+  --on-accent: oklch(0.99 0.006 250);
+  --ok: oklch(0.55 0.13 160);
+  --warn: oklch(0.62 0.15 65);
+  --bad: oklch(0.55 0.19 25);
+  --radius: 12px;
+  --card: oklch(0.995 0.004 250 / 0.86);
+  --shadow: 0 1px 2px oklch(0.4 0.08 258 / 0.05), 0 14px 34px -16px oklch(0.45 0.12 258 / 0.22);
   --t: 160ms var(--ease-out-quart);
 
+  font-family: var(--font-sans);
   min-height: 100vh;
   display: grid;
   grid-template-rows: auto 1fr auto;
@@ -655,4 +678,103 @@ a.case-row:hover .case-go svg { transform: translateX(3px); }
     transition-duration: 0.01ms !important;
     animation: none !important;
   }
+}
+
+/* ════════════════════════════════════════════════════════════════
+   Clinical Blue: bề mặt, nút, thanh trên, thẻ
+   ════════════════════════════════════════════════════════════════ */
+html:has(.simlab) body {
+  background:
+    radial-gradient(ellipse 55% 40% at 85% 0%, oklch(0.9 0.06 240 / 0.5), transparent 70%),
+    radial-gradient(ellipse 50% 40% at 0% 30%, oklch(0.93 0.045 230 / 0.55), transparent 70%),
+    linear-gradient(180deg, oklch(0.975 0.013 250), oklch(0.95 0.026 248)) fixed;
+}
+.simlab ::selection { background: oklch(0.86 0.08 245); color: var(--ink-95); }
+
+.lab-top {
+  background: oklch(0.995 0.004 250 / 0.82);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  backdrop-filter: blur(14px) saturate(1.2);
+  border-bottom: 1px solid var(--line);
+}
+.lab-top-in { height: 64px; }
+.lab-brand { font-weight: 700; color: var(--ink-95); }
+.lab-brand img { width: 78px; height: 52px; object-fit: contain; }
+.lab-tabs { gap: 6px; align-items: center; align-self: center; }
+.lab-tab {
+  height: 36px;
+  padding-inline: 16px;
+  border: 0;
+  border-radius: 999px;
+  color: var(--ink-80);
+  font-weight: 600;
+}
+.lab-tab:hover { background: var(--panel); color: var(--ink-95); }
+.lab-tab[aria-current='page'] {
+  background: var(--surface);
+  color: var(--accent);
+  box-shadow: 0 1px 2px oklch(0.4 0.08 258 / 0.08), 0 6px 16px -8px oklch(0.5 0.15 258 / 0.35);
+}
+.lab-top-links a { font-weight: 550; }
+.lab-top-links a:hover { color: var(--accent); }
+
+.lab-pagehead h1, .dossier-head h1 { font-weight: 800; color: var(--ink-95); }
+.lab-pagehead p { color: var(--ink-80); }
+.crumbs a:hover { color: var(--accent); }
+
+/* nút */
+.btn { height: 40px; border-radius: 12px; font-weight: 650; }
+.btn-lg { height: 48px; }
+.btn-primary {
+  background: linear-gradient(135deg, oklch(0.64 0.17 247), oklch(0.53 0.2 259));
+  box-shadow: 0 10px 24px -10px oklch(0.55 0.19 256 / 0.55);
+}
+.btn-primary:hover { background: linear-gradient(135deg, oklch(0.6 0.18 249), oklch(0.48 0.2 261)); }
+.btn-primary:active { background: oklch(0.48 0.2 261); }
+.btn-secondary { background: var(--surface); border-color: var(--line-2); color: var(--marker-2); }
+.btn-secondary:hover { background: var(--panel); border-color: var(--accent); }
+.btn-secondary:active { background: var(--panel); }
+
+/* thẻ */
+.nextup, .launch, .caselist, .stepv-panel {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  box-shadow: var(--shadow);
+}
+.nextup { padding: 14px 22px 14px 14px; }
+.nextup > img { border-radius: 12px; }
+.launch > img, .stepv-panel img { background: var(--canvas); }
+.caselist-head { background: var(--panel); color: var(--marker-2); }
+a.case-row:hover { background: oklch(0.97 0.02 250); }
+a.case-row:active { background: var(--panel); }
+.stepv-text { background: var(--surface); }
+.vr-view img { border-radius: 16px; background: var(--canvas); box-shadow: var(--shadow); }
+
+/* ô nhập, nhóm nút, chip */
+.lib-search input, .seg, .headset-url { background: var(--surface); border-radius: 12px; }
+.lib-search input:hover { border-color: var(--accent); }
+.seg button { border-radius: 9px; }
+.seg button[aria-pressed='true'], .rail-item[aria-pressed='true'], .stepv-list button[aria-selected='true'] {
+  background: var(--surface);
+  color: var(--accent);
+  box-shadow: 0 1px 2px oklch(0.4 0.08 258 / 0.08);
+}
+.rail-item { border-radius: 10px; }
+.rail-item:hover, .stepv-list button:hover { background: oklch(0.95 0.024 250); }
+.chips li { background: var(--surface); }
+.simlab kbd { background: var(--surface); box-shadow: 0 1px 0 var(--line-2); }
+
+/* mục lục phụ, bước, tiêu đề */
+.subnav { background: oklch(0.975 0.013 250 / 0.9); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.subnav a:hover, .subnav a:focus-visible { color: var(--accent); border-bottom-color: var(--accent); }
+.sec h2 { font-weight: 750; color: var(--ink-95); }
+.howto > li::before { background: var(--accent); border-color: transparent; color: var(--on-accent); }
+.dt thead th, .dt tbody th { color: var(--ink-95); }
+.dot-ready { background: var(--ok); }
+.skeleton { background: var(--panel); }
+.lab-foot { color: var(--ink-60); }
+
+@media (max-width: 900px) {
+  .rail-item { background: var(--surface); }
 }

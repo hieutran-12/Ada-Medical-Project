@@ -41,9 +41,18 @@ __pycache__/
 .DS_Store
 Thumbs.db
 
-# Claude Code local permissions (do not share)
-.claude/settings.json
-.claude/settings.local.json
+# AI assistant files (stay on this machine only)
+CLAUDE.md
+AGENTS.md
+GEMINI.md
+.claude/
+.agents/
+.codex/
+.cursor/
+.windsurf/
+.codegraph/
+.mcp.json
+.github/copilot-instructions.md
 
 # Dataset
 dataset/
@@ -56,3 +65,10 @@ dataset/
 /models/
 /training/
 /docs/
+
+# Not needed to install or build on Vercel
+# Leading slash matters: Windows ignores case, so a bare "UI/" would also
+# hide frontend-next/public/ui/, which the website needs.
+/UI/
+/frontend-next/scripts/
+/frontend-next/img/

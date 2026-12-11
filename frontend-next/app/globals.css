@@ -312,7 +312,7 @@
     background:
       radial-gradient(ellipse 80% 90% at 30% 40%,
         oklch(0.20 0.015 30) 0%,
-        oklch(0.13 0.006 25) 70%) !important;
+        oklch(0.13 0.006 25) 70%);
   }
   .scan-corner {
     position: absolute;
@@ -391,7 +391,8 @@
     filter: drop-shadow(0 0 12px oklch(0.55 0.22 25 / 0.35));
   }
   model-viewer .lesion-marker-wrap[data-visibility-attribute="visible"]:not([data-visible]) {
-    opacity: 0.35;                /* fade when occluded but stay readable */
+    opacity: 0.72;                /* u nằm trong nhu mô: thấy qua lớp kính, hơi nhòe */
+    filter: blur(0.6px) saturate(0.9);
   }
 
   /* Old simple dots — kept as fallback class */
@@ -534,7 +535,7 @@
     background:
       radial-gradient(ellipse 80% 100% at 30% 40%,
         oklch(0.22 0.025 225) 0%,
-        oklch(0.11 0.008 230) 70%) !important;
+        oklch(0.11 0.008 230) 70%);
   }
 
   /* Vertebra rail — vertical worklist of 24 vertebrae. Sits on the right,

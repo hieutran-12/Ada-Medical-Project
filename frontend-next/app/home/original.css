@@ -1,0 +1,223 @@
+/* Các khối của trang chủ ban đầu, trình bày lại theo phong cách mới:
+   nền xanh nhạt, thẻ bo góc, khung ảnh xanh đậm, font Be Vietnam Pro.
+   Chủ yếu ghi đè token của globals.css nên nội dung và bố cục gốc giữ nguyên. */
+
+.med {
+  --surface: var(--bg);
+  --surface-2: var(--tint);
+  --hairline: var(--line);
+  --hairline-2: oklch(0.83 0.045 252);
+  --ink-95: var(--ink);
+  --ink-80: oklch(0.36 0.06 261);
+  --ink-60: var(--ink-soft);
+  --ink-40: oklch(0.58 0.035 258);
+  --brand-orange: var(--blue);
+  --brand-blue: var(--blue);
+  --marker: var(--blue);
+  --marker-glow: oklch(0.54 0.2 259 / 0.35);
+  --font-mono: var(--font-med), system-ui, sans-serif;
+  --case-01: var(--blue);
+  --case-02: var(--blue);
+  --case-03: var(--blue);
+  --case-04: var(--blue);
+  --case-05: var(--blue);
+  --case-06: var(--blue);
+  --pad-left: max(clamp(16px, 3vw, 56px), (100% - 1680px) / 2);
+  --pad-right: max(clamp(16px, 3vw, 56px), (100% - 1680px) / 2);
+}
+.med .sim-teaser { --marker: oklch(0.76 0.13 245); --pad-right: clamp(20px, 4vw, 64px); --pad-left: clamp(20px, 6vw, 96px); }
+
+/* ─── Thanh trên cùng ────────────────────────────────── */
+.med-utility {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  width: var(--page-w);
+  margin-inline: auto;
+  padding-block: 8px;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+.med-ada { display: flex; align-items: center; gap: 10px; }
+.med-ada img { height: 40px; width: auto; }
+.med-status { display: flex; align-items: center; gap: 10px; }
+
+/* ─── Khung ảnh dùng chung: nền xanh đậm, chữ sáng ───── */
+.med .scan,
+.med .case-visual {
+  --ink-95: var(--on-dark);
+  --ink-80: oklch(0.88 0.025 250);
+  --ink-60: oklch(0.76 0.045 250);
+  --accent: oklch(0.8 0.11 240);
+  --hairline: oklch(0.4 0.07 258);
+  border-radius: 14px;
+  color: var(--on-dark);
+}
+.med .scan,
+.med .case-visual-3d,
+.med .case-visual-spine {
+  background: radial-gradient(circle at 50% 45%, oklch(0.34 0.1 258), oklch(0.17 0.05 262) 75%);
+}
+.med .case-visual-embed { background: var(--dark); }
+.med .lesion-legend { color: oklch(0.82 0.04 250); }
+
+/* ─── Khối giới thiệu gốc (não 3D) ───────────────────── */
+.med .hero {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  box-shadow: var(--shadow);
+}
+.med .hero {
+  width: var(--page-w);
+  margin: 30px auto;
+  padding: 18px 32px 18px 18px;
+}
+.med .hero-title { font-size: clamp(28px, 3.1vw, 42px); line-height: 1.22; letter-spacing: -0.02em; }
+.med .hero-title em { color: var(--blue); }
+.med .hero-sub { font-size: 15.5px; }
+.med .hero-eyebrow {
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--tint);
+  color: var(--blue-deep);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.med .hero-eyebrow::before { display: none; }
+.med .hero-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 0 26px;
+  border: 1px solid var(--blue);
+  border-radius: 999px;
+  font-size: 14px;
+  letter-spacing: 0;
+  text-transform: none;
+  font-weight: 600;
+}
+.med .hero-cta { background: var(--blue); color: var(--on-dark); }
+.med .hero-cta:hover { background: var(--blue-deep); }
+.med .hero-sim .hero-sim-note { color: var(--ink-soft); }
+
+/* ─── Dải số liệu ────────────────────────────────────── */
+.med .stats-reel { background: var(--tint); border-color: var(--line); padding-block: 48px; }
+.med .stats-tag { border-radius: 999px; background: var(--blue); color: var(--on-dark); letter-spacing: 0.1em; }
+.med .stats-big { font-size: clamp(52px, 6.5vw, 96px); }
+.med .stats-cell[data-cell='1'] .stats-big { font-size: clamp(72px, 9vw, 132px); }
+
+/* ─── Sáu case, dựng theo dải của bản thiết kế ───────── */
+.med-cases { display: grid; gap: 22px; padding-block: 24px 56px; }
+.med-cases-head h2 { font-size: clamp(26px, 3vw, 40px); font-weight: 700; line-height: 1.22; letter-spacing: -0.02em; }
+.med-cases-head p { margin-top: 8px; color: var(--ink-soft); }
+.med .med-case { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1.05fr) minmax(0, 0.95fr); }
+.med .med-case[data-flip='true'] { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.45fr) minmax(0, 0.95fr); }
+.med .med-case[data-flip='true'] .med-copy { order: -1; }
+.med-case .med-copy h3 { margin-block: 14px 10px; font-size: clamp(20px, 1.8vw, 25px); font-weight: 700; line-height: 1.35; letter-spacing: -0.015em; text-wrap: balance; }
+.med-case .med-result h4 { font-size: 14.5px; font-weight: 700; }
+.med-case .med-rows dd { overflow-wrap: anywhere; }
+
+/* khung ảnh cao theo cả dải */
+.med-case-visual { position: relative; min-height: 520px; }
+.med .med-case-visual .case-visual { position: absolute; inset: 0; height: 100%; aspect-ratio: auto; }
+.med .med-case[data-spec='blood'] .case-visual { background: oklch(0.19 0.05 262); }
+
+/* Cột sống: chừa chỗ cho nhãn góc, danh sách đốt không đè chữ */
+.med .case-visual-spine .vert-rail { top: 58px; bottom: 52px; min-width: 112px; border-radius: 10px; }
+.med .case-visual-spine .spine-annots { top: 52px; }
+
+/* Siêu âm vú: nền cùng tông, mô hình nằm trọn trong khung */
+.med .case-visual-embed { background: radial-gradient(circle at 50% 45%, oklch(0.34 0.1 258), oklch(0.17 0.05 262) 75%); }
+.med .case-visual-embed .case-embed-frame { transform: none; opacity: 0.95; filter: none; }
+
+@media (max-width: 1100px) {
+  .med .med-case, .med .med-case[data-flip='true'] { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+@media (max-width: 720px) {
+  .med .med-case, .med .med-case[data-flip='true'] { grid-template-columns: minmax(0, 1fr); }
+  .med-case-visual { order: -2; min-height: 440px; }
+  .med .annot { font-size: 8.5px; padding: 3px 6px; }
+}
+
+/* ─── Kiến trúc hệ thống ─────────────────────────────── */
+.med .arch-flow { --marker: oklch(0.76 0.13 245); }
+.med .arch-flow::before { background: radial-gradient(ellipse 80% 60% at 50% 0%, oklch(0.34 0.1 258), transparent 60%); }
+.med .arch-stage:not(:first-child),
+.med .arch-stage-sub { border-color: oklch(0.38 0.06 258); }
+.med .arch-stage-sub { color: oklch(0.82 0.07 245); }
+.med .arch-h2 { font-size: clamp(26px, 3vw, 40px); line-height: 1.22; }
+
+/* ─── Datasets ───────────────────────────────────────── */
+.med .credits { padding-block: 64px; }
+.med .credits-h2 { font-size: clamp(26px, 3vw, 40px); line-height: 1.22; }
+.med .credits-list { background: var(--card); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow); overflow: hidden; }
+.med .credits-row { padding-inline: 22px; }
+.med .credits-row:last-child { border-bottom: 0; }
+
+/* ─── Chân trang ─────────────────────────────────────── */
+.med .footer {
+  --surface: var(--dark);
+  --ink-95: var(--on-dark);
+  --ink-80: oklch(0.86 0.025 250);
+  --ink-60: oklch(0.74 0.04 253);
+  --ink-40: oklch(0.65 0.045 255);
+  --hairline: oklch(0.36 0.055 260);
+  --brand-blue: oklch(0.78 0.12 242);
+  background: var(--dark);
+  color: var(--on-dark);
+}
+.med .footer-logo .brand-logo { padding: 6px 10px; border-radius: 12px; background: oklch(0.97 0.01 250); }
+
+/* ─── Giao diện tối (nút Light / Dark) ───────────────── */
+[data-theme='dark'] .med {
+  --bg: oklch(0.17 0.035 262);
+  --card: oklch(0.215 0.045 262);
+  --tint: oklch(0.27 0.06 260);
+  --line: oklch(0.33 0.055 260);
+  --hairline-2: oklch(0.44 0.07 258);
+  --ink: oklch(0.95 0.012 250);
+  --ink-soft: oklch(0.76 0.035 253);
+  --ink-80: oklch(0.86 0.025 250);
+  --ink-40: oklch(0.65 0.04 255);
+  --blue: oklch(0.65 0.17 255);
+  --blue-deep: oklch(0.78 0.12 248);
+  --shadow: 0 10px 30px oklch(0.08 0.03 262 / 0.5);
+}
+html[data-theme='dark']:has(.med),
+[data-theme='dark'] body:has(.med) { background: oklch(0.17 0.035 262); }
+[data-theme='dark'] .med { --stage-bg: oklch(0.19 0.04 262); --fog: oklch(0.19 0.04 262); }
+[data-theme='dark'] .med-top { background: linear-gradient(100deg, var(--bg) 35%, oklch(0.25 0.07 260)); }
+[data-theme='dark'] .med-specs li a, [data-theme='dark'] .med-search, [data-theme='dark'] .med-pill,
+[data-theme='dark'] .med-btn-line, [data-theme='dark'] .med-nav > a.is-current { background: var(--card); border-color: var(--line); }
+[data-theme='dark'] .med-specs { background: var(--bg); border-color: var(--line); }
+[data-theme='dark'] .med-result { background: var(--bg); }
+[data-theme='dark'] .med-hero-art img { opacity: 0.85; }
+[data-theme='dark'] .med-btn-solid,
+[data-theme='dark'] .med .hero-cta { color: oklch(0.15 0.04 262); }
+
+/* Logo ADA có nhiều khoảng trống trong ảnh nên cần cao hơn */
+.med-ada img { height: 60px; margin-block: -6px; }
+.med .footer-logo .brand-logo { height: 112px; }
+
+/* Thanh tiến trình cuộn nằm ngoài .med */
+html:has(.med) #fx-progress { background: oklch(0.54 0.2 259); box-shadow: none; }
+
+/* model-viewer đã tự canh tâm hotspot; translate thêm của CSS gốc
+   làm khối u lệch khỏi mô nửa kích thước */
+.med .lesion-marker-wrap,
+.med .nodule-marker-wrap { transform: none; }
+
+/* Bảng kết quả hẹp: cột giá trị rộng hơn, chỉ ngắt từ khi buộc phải */
+.med .med-case .med-rows div { grid-template-columns: 0.75fr 1.25fr; }
+.med-case .med-rows dd { overflow-wrap: break-word; min-width: 0; }
+
+/* Sketchfab tự chèn thanh tiêu đề ở mép trên: đẩy ra ngoài khung.
+   Nhãn góc có nền riêng để đọc được trên mọi màu của mô hình */
+.med .med-case .case-embed-frame { top: -64px; height: calc(100% + 64px); }
+.med .case-visual-embed .scan-corner { margin: 8px; padding: 5px 10px; border-radius: 8px; background: oklch(0.17 0.05 262 / 0.88); }

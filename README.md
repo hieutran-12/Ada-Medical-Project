@@ -439,10 +439,7 @@ ngrok http 5000
 │   │   ├── 📂 css/ · js/           Giao diện, logic phía trình duyệt, three.js
 │   │   ├── 📂 models/              Mô hình 3D dạng GLB: não, phổi, cột sống
 │   │   └── 📄 project-overview.html   Tài liệu tổng quan dự án
-│   ├── 📂 scripts/                 Script Python xử lý ảnh mẫu và logo
 │   └── ⚙️ next.config.mjs          Chuyển tiếp /api/* tới BACKEND_URL
-├── 🤖 .claude/skills/              Skill ngữ cảnh dự án cho Claude Code
-├── 📘 CLAUDE.md                    Ghi chú kiến trúc và quy ước
 ├── 📜 LICENSE                      Điều khoản bản quyền
 └── 📖 README.md
 

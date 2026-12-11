@@ -131,6 +131,8 @@ export function SpineViewer() {
   return (
     <div className="case-visual case-visual-3d case-visual-spine">
       <model-viewer
+        // Runtime nạp trước khi React hydrate và tự thêm ar-status vào thẻ.
+        suppressHydrationWarning
         ref={mvRef as unknown as React.RefObject<HTMLElement>}
         src="/models/spine.glb"
         alt="Spine 3D reconstruction — 24 vertebrae, interactive annotations"

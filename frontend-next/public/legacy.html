@@ -4,7 +4,19 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Hệ thống phân tích ảnh điện não đồ (EEG) chuyên nghiệp sử dụng AI - Phân tích sóng não, phát hiện bất thường, tư vấn thần kinh học.">
-    <title>🧠 EEG Brain Analysis - Hệ Thống Phân Tích Điện Não Đồ AI</title>
+    <title>MediAI · Phòng đọc AI</title>
+    <!-- Giao diện sáng cho Điện não + U não MRI: đặt chuyên khoa trước khi
+         CSS vẽ để không nháy sang nền tối khi mở thẳng /legacy.html#brain. -->
+    <script>
+        (function () {
+            var h = (location.hash || '').replace(/^#/, '').toLowerCase();
+            var ok = ['eeg', 'brain', 'lung', 'blood', 'spine', 'breast'];
+            var m = ok.indexOf(h) >= 0 ? h : 'eeg';
+            var d = document.documentElement;
+            d.setAttribute('data-module', m);
+            d.setAttribute('data-ui', 'clinical');
+        })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://api.fontshare.com/v2/css?f[]=general-sans@200,300,400,500,600,700&display=swap" rel="stylesheet">
@@ -12,6 +24,9 @@
     <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..800&family=Geist+Mono:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/styles.css">
     <link rel="stylesheet" href="css/anatomy.css">
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/mediai.css">
+    <link rel="preload" as="image" href="ui/brain-loading.webp">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.0.1/dist/chartjs-plugin-annotation.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
@@ -22,71 +37,178 @@
 </head>
 <body>
 
-<!-- ===== TOP NAVIGATION — 4 MODULES ===== -->
-<nav class="top-nav">
-    <div class="top-nav-brand">
-        <span class="top-nav-logo">🏥</span>
-        <span class="top-nav-title">Medical AI Suite</span>
+<!-- ===== MÀN HÌNH CHỜ CHUYỂN CHUYÊN KHOA (js/mediai-ui.js điều khiển) =====
+     Hiện sẵn khi trang vừa mở để che lúc CSS/JS/mô hình còn đang tải.
+     Ba bước chỉ được đánh dấu xong khi sự kiện thật xảy ra. -->
+<div class="mx-loader is-active" id="mxLoader" role="status" aria-live="polite" aria-label="Đang chuẩn bị không gian chẩn đoán">
+    <div class="mx-loader-card">
+        <div class="mx-loader-art" aria-hidden="true">
+            <svg class="mx-loader-wave" viewBox="0 0 600 80" preserveAspectRatio="none">
+                <path d="M0 40h150l12-22 14 44 14-58 14 66 12-30h40M352 40h22l12-24 14 46 14-60 14 66 12-28h160"/>
+            </svg>
+            <span class="mx-loader-halo"></span>
+            <img class="mx-loader-img" id="mxLoaderImg" src="ui/brain-loading.webp" alt="" width="368" height="377" decoding="async">
+        </div>
+        <p class="mx-loader-title">Đang chuẩn bị không gian chẩn đoán…</p>
+        <p class="mx-loader-sub" id="mxLoaderSub">MediAI đang tải dữ liệu và mô hình chuyên khoa</p>
+        <div class="mx-loader-bar"><span id="mxLoaderBar"></span></div>
+        <ol class="mx-loader-steps">
+            <li data-step="data"><span class="mx-step-dot"></span>Kết nối dữ liệu</li>
+            <li data-step="ai"><span class="mx-step-dot"></span>Khởi tạo AI</li>
+            <li data-step="ui"><span class="mx-step-dot"></span>Hoàn tất giao diện</li>
+        </ol>
     </div>
-    <div class="top-nav-modules">
-        <button class="nav-module active" data-module="eeg" onclick="switchModule('eeg')">
-            🧠 <span>Điện não</span>
+</div>
+
+<!-- ===== MEDICAL HEADER: logo · 6 chuyên khoa · thông báo · tài khoản ===== -->
+<div class="mx-header" role="banner">
+    <a class="mx-brand" href="/" aria-label="MediAI, về trang chủ">
+        <svg width="38" height="38" viewBox="0 0 44 44" aria-hidden="true">
+            <defs>
+                <linearGradient id="mxLogoCross" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="oklch(0.68 0.17 245)"/>
+                    <stop offset="1" stop-color="oklch(0.48 0.21 262)"/>
+                </linearGradient>
+            </defs>
+            <path d="M16.5 3h11a3 3 0 0 1 3 3v10.5H41a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H30.5V41a3 3 0 0 1-3 3h-11a3 3 0 0 1-3-3V30.5H3a3 3 0 0 1-3-3v-8a3 3 0 0 1 3-3h10.5V6a3 3 0 0 1 3-3Z" fill="url(#mxLogoCross)" transform="translate(0 -1.5)"/>
+            <path d="M22 31c-7.4-4.8-9.8-8.6-8.6-11.8 1.2-3 5.4-3.6 8.6-.4 3.2-3.2 7.4-2.6 8.6.4 1.2 3.2-1.2 7-8.6 11.8Z" fill="oklch(0.56 0.2 258)" stroke="oklch(0.985 0.006 250)" stroke-width="2.2" stroke-linejoin="round"/>
+        </svg>
+        <span class="mx-brand-text"><strong>MediAI</strong><small>Phòng đọc AI</small></span>
+    </a>
+
+    <nav class="mx-modules" aria-label="Chuyên khoa">
+        <button class="nav-module active" data-module="eeg" onclick="switchModule('eeg')" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h3.5l2-5 3 10 2.5-7 2 4h7"/></svg>
+            <span>Điện não</span>
         </button>
-        <button class="nav-module" data-module="brain" onclick="switchModule('brain')">
-            🧠 <span>U não MRI</span>
+        <button class="nav-module" data-module="brain" onclick="switchModule('brain')" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4.5C9.6 3 7 3.4 6.4 5.4 4.4 5.6 3.4 7.8 4.4 9.4 2.8 10.6 3 13.4 4.8 14.2c-.4 2.2 1.6 4 3.6 3.4.6 1.6 2.6 2 3.6 1V4.5Z"/><path d="M13 4.5c1.4-1.5 4-1.1 4.6.9 2 .2 3 2.4 2 4 1.6 1.2 1.4 4-.4 4.8.4 2.2-1.6 4-3.6 3.4-.6 1.6-2.6 2-3.6 1"/><circle cx="16" cy="11" r="1.6"/></svg>
+            <span>U não MRI</span>
         </button>
-        <button class="nav-module" data-module="lung" onclick="switchModule('lung')">
-            🫁 <span>U phổi CT</span>
+        <button class="nav-module" data-module="lung" onclick="switchModule('lung')" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v8m0 0-3 3m3-3 3 3"/><path d="M9 8.5C6.5 7.6 3.5 11 3 15.5 2.6 19 3.4 21 6 21c2.2 0 3-1.6 3-4.2Z"/><path d="M15 8.5c2.5-.9 5.5 2.5 6 7 .4 3.5-.4 5.5-3 5.5-2.2 0-3-1.6-3-4.2Z"/></svg>
+            <span>U phổi CT</span>
         </button>
-        <button class="nav-module" data-module="blood" onclick="switchModule('blood')">
-            🩸 <span>Xét nghiệm máu</span>
+        <button class="nav-module" data-module="blood" onclick="switchModule('blood')" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c3 4.4 6.5 8 6.5 12a6.5 6.5 0 0 1-13 0c0-4 3.5-7.6 6.5-12Z"/><path d="M9 15.5a3 3 0 0 0 2.5 3"/></svg>
+            <span>Xét nghiệm máu</span>
         </button>
-        <button class="nav-module" data-module="spine" onclick="switchModule('spine')">
-            🦴 <span>Cột sống</span>
+        <button class="nav-module" data-module="spine" onclick="switchModule('spine')" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="2.5" width="7" height="3.6" rx="1.4"/><rect x="8" y="8" width="8" height="3.6" rx="1.4"/><rect x="8.5" y="13.5" width="7" height="3.6" rx="1.4"/><path d="M10 19h4l-1 2.5h-2Z"/></svg>
+            <span>Cột sống</span>
         </button>
-        <button class="nav-module" data-module="breast" onclick="switchModule('breast')">
-            🎗️ <span>Ung thư vú</span>
+        <button class="nav-module" data-module="breast" onclick="switchModule('breast')" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21c-1.6-3-6.5-6.3-6.5-10.2a4.4 4.4 0 0 1 6.5-3.9 4.4 4.4 0 0 1 6.5 3.9C18.5 14.7 13.6 18 12 21Z"/><path d="m9.5 13 5-5"/></svg>
+            <span>Ung thư vú</span>
         </button>
+    </nav>
+
+    <div class="mx-account">
+        <div class="mx-drop">
+            <button class="mx-bell" id="mxBell" type="button" aria-label="Thông báo" aria-expanded="false" aria-controls="mxBellPop">
+                <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+                    <defs>
+                        <linearGradient id="mxBellG" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0" stop-color="oklch(0.68 0.17 245)"/>
+                            <stop offset="1" stop-color="oklch(0.47 0.21 262)"/>
+                        </linearGradient>
+                    </defs>
+                    <path d="M12 2.6a1.4 1.4 0 0 1 1.4 1.4v.7A6.4 6.4 0 0 1 18.4 11v4.2l1.8 2.2a.8.8 0 0 1-.6 1.3H4.4a.8.8 0 0 1-.6-1.3l1.8-2.2V11a6.4 6.4 0 0 1 5-6.3V4A1.4 1.4 0 0 1 12 2.6Z" fill="url(#mxBellG)"/>
+                    <path d="M9.6 20.2a2.4 2.4 0 0 0 4.8 0Z" fill="url(#mxBellG)"/>
+                </svg>
+                <span class="mx-bell-badge" id="mxBellBadge" hidden>0</span>
+            </button>
+            <div class="mx-pop mx-pop-bell" id="mxBellPop" hidden>
+                <div class="mx-pop-head">Thông báo trong phiên</div>
+                <ul class="mx-notices" id="mxNotices">
+                    <li class="mx-notice-empty">Chưa có thông báo. Kết quả tải file và phân tích sẽ hiện ở đây.</li>
+                </ul>
+            </div>
+        </div>
+        <div class="mx-drop">
+            <button class="mx-user" id="mxUser" type="button" aria-expanded="false" aria-controls="mxUserPop">
+                <svg class="mx-avatar" width="36" height="36" viewBox="0 0 40 40" aria-hidden="true">
+                    <defs>
+                        <clipPath id="mxAvClip"><circle cx="20" cy="20" r="18"/></clipPath>
+                        <linearGradient id="mxAvBg" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0" stop-color="oklch(0.96 0.015 250)"/>
+                            <stop offset="1" stop-color="oklch(0.88 0.04 250)"/>
+                        </linearGradient>
+                    </defs>
+                    <circle cx="20" cy="20" r="20" fill="oklch(0.99 0.005 250)"/>
+                    <g clip-path="url(#mxAvClip)">
+                        <rect width="40" height="40" fill="url(#mxAvBg)"/>
+                        <path d="M5 40c0-8 6-12 15-12s15 4 15 12Z" fill="oklch(0.97 0.008 250)"/>
+                        <path d="M16 28.6 20 36l4-7.4c-1.2-.4-2.6-.6-4-.6s-2.8.2-4 .6Z" fill="oklch(0.62 0.15 250)"/>
+                        <path d="M17.6 27.6h4.8v3.2a2.4 2.4 0 0 1-4.8 0Z" fill="oklch(0.74 0.07 55)"/>
+                        <ellipse cx="20" cy="19.4" rx="6.4" ry="7.6" fill="oklch(0.8 0.07 60)"/>
+                        <path d="M13.4 18c-.6-5.6 2.6-8.8 7.2-8.8 4.2 0 7 2.6 6.4 8.4-1-2.6-2.6-3.8-5-4-2.2 1.6-5.6 2-8.6 4.4Z" fill="oklch(0.24 0.02 260)"/>
+                        <circle cx="17.6" cy="20" r="0.7" fill="oklch(0.25 0.02 260)"/>
+                        <circle cx="22.4" cy="20" r="0.7" fill="oklch(0.25 0.02 260)"/>
+                    </g>
+                </svg>
+                <span class="mx-user-name">BS. Nguyễn Văn An</span>
+                <svg class="mx-chev" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="mx-pop mx-pop-user" id="mxUserPop" hidden>
+                <p class="mx-pop-note">Tài khoản minh họa, chưa có đăng nhập.</p>
+                <a href="/">Về trang chủ MediAI</a>
+                <a href="/mo-phong">Phòng mô phỏng phẫu thuật</a>
+            </div>
+        </div>
     </div>
-</nav>
+</div>
 
 <!-- ===== MODULE: EEG (existing, unchanged) ===== -->
 <div class="module-container" id="module-eeg">
 
-<!-- ===== HEADER ===== -->
-<header class="header">
-    <div class="header-left">
-        <div class="logo">🧠</div>
-        <div class="header-title">
-            <h1>EEG Brain Analysis</h1>
-            <p>Hệ Thống Phân Tích Điện Não Đồ AI</p>
+<!-- ===== PAGE HEADING ===== -->
+<section class="mx-hero mx-hero-eeg">
+    <div class="mx-hero-copy">
+        <div class="mx-hero-badge" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M2 12h3.5l2-5 3 10 2.5-7 2 4h7"/></svg>
+        </div>
+        <div>
+            <p class="mx-eyebrow">Chuyên khoa thần kinh · Điện não đồ</p>
+            <h1 class="mx-hero-title">EEG Brain Analysis</h1>
+            <p class="mx-hero-sub">Hệ thống phân tích điện não đồ bằng trí tuệ nhân tạo</p>
+            <div class="mx-hero-status">
+                <!-- id + class mcp-status/mcp-dot giữ nguyên: app.js cập nhật trạng thái.
+                     Chữ trạng thái hiển thị (Đang kiểm tra / Trực tuyến / Ngoại tuyến)
+                     do mediai-ui.js suy ra từ chính kết quả app.js ghi vào. -->
+                <div class="mcp-status mx-status" id="modelStatusBtn" data-state="checking">
+                    <span class="mcp-dot" id="modelDot"></span>
+                    <span class="mx-status-k">ML Server</span>
+                    <span class="mx-sr" id="modelStatusText">ML Model</span>
+                </div>
+                <button class="mcp-status mx-status" id="mcpStatusBtn" onclick="checkMcpStatus()" type="button" data-state="checking" title="Bấm để kiểm tra lại">
+                    <span class="mcp-dot" id="mcpDot"></span>
+                    <span class="mx-status-k">MCP Server</span>
+                    <span class="mx-sr" id="mcpStatusText">MCP Server</span>
+                </button>
+            </div>
         </div>
     </div>
-    <div class="header-right">
-        <div class="mcp-status" id="modelStatusBtn">
-            <span class="mcp-dot" id="modelDot"></span>
-            <span id="modelStatusText">ML Model</span>
-        </div>
-        <div class="mcp-status" id="mcpStatusBtn" onclick="checkMcpStatus()">
-            <span class="mcp-dot" id="mcpDot"></span>
-            <span id="mcpStatusText">MCP Server</span>
-        </div>
-    </div>
-</header>
+    <img class="mx-hero-art" src="ui/eeg-head.webp" alt="" aria-hidden="true" width="690" height="956" decoding="async">
+</section>
 
-<!-- ===== NAV TABS ===== -->
-<nav class="nav-tabs">
-    <button class="nav-tab active" data-tab="upload" onclick="switchTab('upload')">
-        📤 Upload & Phân Tích
+<!-- ===== NAV TABS (switchTab giữ nguyên) ===== -->
+<nav class="nav-tabs mx-tabs" aria-label="Chức năng điện não">
+    <button class="nav-tab active" data-tab="upload" onclick="switchTab('upload')" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1-.8-8.9A6 6 0 0 1 17.8 8 4.5 4.5 0 0 1 17 18"/><path d="m9 13 3-3 3 3M12 10v9"/></svg>
+        Upload &amp; Phân tích
     </button>
-    <button class="nav-tab" data-tab="charts" onclick="switchTab('charts')">
-        📊 Biểu Đồ
+    <button class="nav-tab" data-tab="charts" onclick="switchTab('charts')" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+        Biểu đồ
     </button>
-    <button class="nav-tab" data-tab="chat" onclick="switchTab('chat')">
-        💬 Chatbot Tư Vấn
+    <button class="nav-tab" data-tab="chat" onclick="switchTab('chat')" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12Z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/></svg>
+        Chatbot tư vấn
     </button>
-    <button class="nav-tab" data-tab="mcp" onclick="switchTab('mcp')">
-        🔌 MCP Server
+    <button class="nav-tab" data-tab="mcp" onclick="switchTab('mcp')" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/><path d="M7 7h.01M7 17h.01"/></svg>
+        MCP Server
     </button>
 </nav>
 
@@ -95,69 +217,93 @@
 
     <!-- ===== TAB 1: UPLOAD & ANALYSIS ===== -->
     <div class="tab-panel active" id="panel-upload">
-        <div class="upload-section">
-            <!-- Upload Zone -->
-            <div class="glass-card">
-                <div class="card-title"><span class="icon">📤</span> Upload File EEG</div>
-                <div style="display:flex; gap:8px; margin-bottom:16px;">
-                    <button class="btn btn-primary" id="modeEdfBtn" onclick="setUploadMode('edf')" style="flex:1; justify-content:center;">📁 File .EDF (Model AI)</button>
-                    <button class="btn btn-secondary" id="modeImgBtn" onclick="setUploadMode('image')" style="flex:1; justify-content:center;">🖼️ Ảnh EEG (Qwen2.5-VL local)</button>
+        <div class="upload-section mx-split">
+            <!-- UploadZone card -->
+            <div class="glass-card mx-card mx-upload-card">
+                <div class="card-title mx-card-title">
+                    <span class="mx-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 18a4.5 4.5 0 0 1-.8-8.9A6 6 0 0 1 17.8 8 4.5 4.5 0 0 1 17 18"/><path d="m9 13 3-3 3 3M12 10v9"/></svg></span>
+                    Upload file EEG
                 </div>
-                <div class="upload-zone" id="uploadZone">
+                <!-- setUploadMode() ghi đè className của 2 nút này thành
+                     'btn btn-primary' | 'btn btn-secondary' → .mx-seg dựa vào đó -->
+                <div class="mx-seg" role="group" aria-label="Loại dữ liệu EEG">
+                    <button class="btn btn-primary" id="modeEdfBtn" onclick="setUploadMode('edf')" type="button">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/></svg>
+                        File .EDF <small>Model AI</small>
+                    </button>
+                    <button class="btn btn-secondary" id="modeImgBtn" onclick="setUploadMode('image')" type="button">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>
+                        Ảnh EEG <small>Qwen2.5-VL</small>
+                    </button>
+                </div>
+                <div class="upload-zone mx-drop-zone" id="uploadZone">
                     <div class="upload-content" id="uploadContent">
-                        <div class="upload-icon">🧠</div>
+                        <div class="upload-icon mx-drop-icon" aria-hidden="true">
+                            <svg viewBox="0 0 48 48"><path d="M4 24h7l3.5-9 6 19 5-14 3.5 8H44"/></svg>
+                        </div>
                         <div class="upload-text">
                             <h3 id="uploadTitle">Kéo thả file .EDF vào đây</h3>
-                            <p>hoặc <span class="browse-link" onclick="document.getElementById('fileInput').click()">chọn file</span></p>
-                            <p style="margin-top: 8px; font-size: 12px;" id="uploadHint">Hỗ trợ: File .EDF (European Data Format)</p>
+                            <p>hoặc <span class="browse-link" onclick="document.getElementById('fileInput').click()">chọn file</span> từ máy</p>
+                            <p class="mx-drop-hint" id="uploadHint">Hỗ trợ: File .EDF (European Data Format)</p>
                         </div>
                     </div>
                     <div class="upload-preview" id="uploadPreview">
-                        <img id="previewImg" src="" alt="EEG Preview" style="display:none;">
-                        <div id="edfFileIcon" style="font-size:48px; display:none;">📄</div>
+                        <img id="previewImg" src="" alt="Ảnh EEG đã chọn" style="display:none;">
+                        <div id="edfFileIcon" class="mx-file-icon" style="display:none;" aria-hidden="true">
+                            <svg viewBox="0 0 48 48"><path d="M12 4h17l9 9v29a2 2 0 0 1-2 2H12a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/><path d="M29 4v9h9"/><path d="M15 30h4l2-5 3 9 2.5-6 1.5 2h5"/></svg>
+                        </div>
                         <span class="file-info" id="fileInfo"></span>
-                        <button class="btn btn-danger" onclick="clearUpload(event)" style="font-size: 13px; padding: 8px 16px;">
-                            ✕ Xóa file
+                        <button class="btn btn-danger mx-btn-ghost-danger" onclick="clearUpload(event)" type="button">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                            Xóa file
                         </button>
                     </div>
                 </div>
                 <input type="file" id="fileInput" accept=".edf" hidden>
-                <button class="btn btn-primary analyze-btn" id="analyzeBtn" onclick="analyzeEEG()" disabled>
-                    🔬 Phân Tích Điện Não Đồ
+                <button class="btn btn-primary analyze-btn" id="analyzeBtn" onclick="analyzeEEG()" disabled type="button">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5Z"/></svg>
+                    Phân tích điện não đồ
                 </button>
+                <div class="mx-guide">
+                    <span class="mx-guide-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3Z"/></svg></span>
+                    <div>
+                        <b>Hướng dẫn nhanh</b>
+                        <p>Tải lên file EEG định dạng .EDF để mô hình AI tự phân tích. Chế độ Ảnh EEG dùng mô hình thị giác chạy cục bộ.</p>
+                    </div>
+                    <svg class="mx-guide-wave" viewBox="0 0 240 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 20h40l6-10 8 22 7-26 8 28 6-14h30l5-8 7 18 6-20 7 22 5-12h100"/></svg>
+                </div>
             </div>
 
-            <!-- Preview Panel -->
+            <!-- AnalysisResultCard -->
             <div class="preview-panel">
-                <div class="glass-card image-preview-card" id="previewCard">
-                    <div class="no-preview" id="noPreview">
-                        <span class="icon">🧠</span>
-                        <span>Kết quả dự đoán sẽ hiển thị ở đây</span>
+                <div class="glass-card image-preview-card mx-card mx-result-card" id="previewCard">
+                    <div class="card-title mx-card-title">
+                        <span class="mx-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 5-6"/></svg></span>
+                        Kết quả dự đoán
                     </div>
-                    <img id="mainPreviewImg" src="" alt="EEG" style="display:none; max-width:100%; max-height:320px; object-fit:contain;">
-                    <!-- EDF Prediction Result -->
-                    <div id="edfPredictionResult" style="display:none; padding:24px; text-align:center; width:100%;">
-                        <div id="predictionIcon" style="font-size:64px; margin-bottom:12px;"></div>
-                        <h2 id="predictionLabel" style="font-size:28px; font-weight:800; margin-bottom:8px;"></h2>
-                        <p id="predictionConfidence" style="color:var(--text-secondary); font-size:14px;"></p>
-                        <div style="margin-top:16px; display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
-                            <div style="padding:8px 16px; background:var(--bg-glass); border:1px solid var(--border-glass); border-radius:8px;">
-                                <span style="color:var(--text-muted); font-size:11px;">Thời lượng</span>
-                                <p style="font-weight:600;" id="predDuration">-</p>
-                            </div>
-                            <div style="padding:8px 16px; background:var(--bg-glass); border:1px solid var(--border-glass); border-radius:8px;">
-                                <span style="color:var(--text-muted); font-size:11px;">Kênh EEG</span>
-                                <p style="font-weight:600;" id="predChannels">-</p>
-                            </div>
-                            <div style="padding:8px 16px; background:var(--bg-glass); border:1px solid var(--border-glass); border-radius:8px;">
-                                <span style="color:var(--text-muted); font-size:11px;">Windows bất thường</span>
-                                <p style="font-weight:600;" id="predAbnormal">-</p>
-                            </div>
-                        </div>
+                    <div class="no-preview mx-empty" id="noPreview">
+                        <img class="mx-empty-art" src="ui/brain-result.webp" alt="" aria-hidden="true" width="729" height="800" loading="lazy" decoding="async">
+                        <b>Chưa có kết quả phân tích</b>
+                        <span>Kết quả dự đoán sẽ hiển thị tại đây sau khi bạn tải file và bấm Phân tích.</span>
+                    </div>
+                    <img id="mainPreviewImg" src="" alt="Ảnh EEG đang phân tích" style="display:none;">
+                    <!-- EDF Prediction Result (app.js điền dữ liệu) -->
+                    <div id="edfPredictionResult" class="mx-prediction" style="display:none;">
+                        <div id="predictionIcon" class="mx-prediction-icon"></div>
+                        <h2 id="predictionLabel" class="mx-prediction-label"></h2>
+                        <p id="predictionConfidence" class="mx-prediction-conf"></p>
+                        <dl class="mx-facts">
+                            <div><dt>Thời lượng</dt><dd id="predDuration">-</dd></div>
+                            <div><dt>Kênh EEG</dt><dd id="predChannels">-</dd></div>
+                            <div><dt>Windows bất thường</dt><dd id="predAbnormal">-</dd></div>
+                        </dl>
                     </div>
                 </div>
-                <div class="glass-card" id="quickStats" style="display:none;">
-                    <div class="card-title"><span class="icon">⚡</span> Thông Tin Nhanh</div>
+                <div class="glass-card mx-card" id="quickStats" style="display:none;">
+                    <div class="card-title mx-card-title">
+                        <span class="mx-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7Z"/></svg></span>
+                        Thông tin nhanh
+                    </div>
                     <div id="quickStatsContent"></div>
                 </div>
             </div>
@@ -168,8 +314,8 @@
             <!-- Assessment Header -->
             <div class="result-header">
                 <div>
-                    <h2 style="font-size: 20px; font-weight: 700;">📋 Kết Quả Phân Tích</h2>
-                    <p style="color: var(--text-muted); font-size: 13px;" id="analysisTime"></p>
+                    <h2 class="mx-results-title">Kết quả phân tích</h2>
+                    <p class="mx-results-time" id="analysisTime"></p>
                 </div>
                 <span class="assessment-badge" id="assessmentBadge"></span>
             </div>
@@ -181,37 +327,37 @@
             <div class="results-grid">
                 <!-- Summary -->
                 <div class="glass-card">
-                    <div class="card-title"><span class="icon">📝</span> Tóm Tắt</div>
+                    <div class="card-title"><span class="icon mx-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 3h8l4 4v13a1 1 0 0 1-1 1H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M10 11h6M10 15h6"/></svg></span> Tóm Tắt</div>
                     <p class="detail-text" id="summaryText"></p>
                 </div>
 
                 <!-- Findings -->
                 <div class="glass-card">
-                    <div class="card-title"><span class="icon">🔍</span> Phát Hiện</div>
+                    <div class="card-title"><span class="icon mx-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg></span> Phát Hiện</div>
                     <div id="findingsList"></div>
                 </div>
 
                 <!-- Abnormalities -->
                 <div class="glass-card">
-                    <div class="card-title"><span class="icon">⚠️</span> Bất Thường</div>
+                    <div class="card-title"><span class="icon mx-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4 2.8 19.5h18.4Z"/><path d="M12 10v4M12 17h.01"/></svg></span> Bất Thường</div>
                     <div id="abnormalitiesList"></div>
                 </div>
 
                 <!-- Recommendations -->
                 <div class="glass-card">
-                    <div class="card-title"><span class="icon">💡</span> Khuyến Nghị</div>
+                    <div class="card-title"><span class="icon mx-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3Z"/></svg></span> Khuyến Nghị</div>
                     <div id="recommendationsList"></div>
                 </div>
 
                 <!-- Detailed Analysis -->
                 <div class="glass-card" style="grid-column: 1 / -1;">
-                    <div class="card-title"><span class="icon">📖</span> Phân Tích Chi Tiết</div>
+                    <div class="card-title"><span class="icon mx-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 5.5C5.5 4 9 4 12 6c3-2 6.5-2 9-.5V19c-2.5-1.5-6-1.5-9 .5-3-2-6.5-2-9-.5Z"/><path d="M12 6v13.5"/></svg></span> Phân Tích Chi Tiết</div>
                     <p class="detail-text" id="detailedText"></p>
                 </div>
 
                 <!-- Clinical Correlation -->
                 <div class="glass-card" style="grid-column: 1 / -1;">
-                    <div class="card-title"><span class="icon">🏥</span> Liên Hệ Lâm Sàng</div>
+                    <div class="card-title"><span class="icon mx-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg></span> Liên Hệ Lâm Sàng</div>
                     <p class="detail-text" id="clinicalText"></p>
                 </div>
             </div>
@@ -220,16 +366,16 @@
 
     <!-- ===== TAB 2: CHARTS ===== -->
     <div class="tab-panel" id="panel-charts">
-        <div id="chartsPlaceholder" class="glass-card" style="text-align:center; padding: 60px;">
-            <div style="font-size: 48px; margin-bottom: 16px;">📊</div>
-            <h3 style="margin-bottom: 8px;">Chưa có dữ liệu biểu đồ</h3>
-            <p style="color: var(--text-muted);">Hãy upload và phân tích file EEG để xem biểu đồ chuyên nghiệp</p>
+        <div id="chartsPlaceholder" class="glass-card mx-card mx-empty mx-empty-wide">
+            <svg class="mx-empty-wave" viewBox="0 0 320 64" preserveAspectRatio="none" aria-hidden="true"><path d="M0 32h70l8-16 10 34 9-42 10 46 8-22h40l6-12 9 26 8-30 9 32 6-14h127"/></svg>
+            <b>Chưa có dữ liệu biểu đồ</b>
+            <span>Tải lên và phân tích một file EEG để xem tín hiệu theo thời gian, xác suất bất thường và phân bố sóng não.</span>
         </div>
         <div id="chartsContent" style="display:none;">
             
             <!-- EEG WAVEFORM VISUALIZATION -->
             <div class="glass-card" style="margin-bottom: 24px;" id="waveformSection">
-                <div class="card-title"><span class="icon">🧠</span> Tín Hiệu EEG Theo Thời Gian 
+                <div class="card-title"><span class="icon mx-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2 12h3.5l2-5 3 10 2.5-7 2 4h7"/></svg></span> Tín Hiệu EEG Theo Thời Gian 
                     <span style="font-size:12px; color:var(--text-muted); font-weight:400;"> — Vùng đỏ = Bất thường</span>
                 </div>
                 <div style="position:relative; width:100%; height:600px;">
@@ -239,7 +385,7 @@
 
             <!-- 3D EEG VISUALIZATION -->
             <div class="glass-card" style="margin-bottom: 24px;" id="eeg3dSection">
-                <div class="card-title"><span class="icon">🌐</span> Trực Quan Hóa EEG 3D 
+                <div class="card-title"><span class="icon mx-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9Z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></svg></span> Trực Quan Hóa EEG 3D 
                     <span style="font-size:12px; color:var(--text-muted); font-weight:400;"> — Kéo chuột để xoay, scroll để zoom, click phải để di chuyển</span>
                 </div>
                 <div id="eeg3dContainer" style="position:relative; width:100%; height:550px; border-radius:12px; overflow:hidden; background: linear-gradient(135deg, #050510 0%, #0a0520 50%, #050a20 100%); cursor:grab;">
@@ -278,7 +424,7 @@
 
             <!-- ANOMALY PROBABILITY TIMELINE -->
             <div class="glass-card" style="margin-bottom: 24px;" id="anomalySection">
-                <div class="card-title"><span class="icon">⚠️</span> Xác Suất Bất Thường Theo Thời Gian
+                <div class="card-title"><span class="icon mx-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4 2.8 19.5h18.4Z"/><path d="M12 10v4M12 17h.01"/></svg></span> Xác Suất Bất Thường Theo Thời Gian
                     <span style="font-size:12px; color:var(--text-muted); font-weight:400;"> — Threshold: đường nét đứt</span>
                 </div>
                 <div style="position:relative; width:100%; height:250px;">
@@ -288,25 +434,25 @@
 
             <div class="charts-grid">
                 <div class="glass-card">
-                    <div class="card-title"><span class="icon">📊</span> Phân Bố Năng Lượng Sóng Não</div>
+                    <div class="card-title"><span class="icon mx-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span> Phân Bố Năng Lượng Sóng Não</div>
                     <div class="chart-container">
                         <canvas id="freqBarChart"></canvas>
                     </div>
                 </div>
                 <div class="glass-card">
-                    <div class="card-title"><span class="icon">🕸️</span> Radar Sóng Não</div>
+                    <div class="card-title"><span class="icon mx-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 8 5v8l-8 5-8-5V8Z"/><path d="m12 8 4 2.5v3L12 16l-4-2.5v-3Z"/></svg></span> Radar Sóng Não</div>
                     <div class="chart-container">
                         <canvas id="radarChart"></canvas>
                     </div>
                 </div>
                 <div class="glass-card">
-                    <div class="card-title"><span class="icon">🥧</span> Tỉ Lệ Phân Bố Sóng</div>
+                    <div class="card-title"><span class="icon mx-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9h-9Z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15Z"/></svg></span> Tỉ Lệ Phân Bố Sóng</div>
                     <div class="chart-container">
                         <canvas id="pieChart"></canvas>
                     </div>
                 </div>
                 <div class="glass-card">
-                    <div class="card-title"><span class="icon">🧠</span> Hoạt Động Vùng Não</div>
+                    <div class="card-title"><span class="icon mx-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2 12h3.5l2-5 3 10 2.5-7 2 4h7"/></svg></span> Hoạt Động Vùng Não</div>
                     <div class="chart-container">
                         <canvas id="regionChart"></canvas>
                     </div>
@@ -319,7 +465,7 @@
     <div class="tab-panel" id="panel-chat">
         <div class="chat-layout">
             <div class="glass-card chat-main">
-                <div class="card-title"><span class="icon">🤖</span> Chatbot Tư Vấn Thần Kinh Học</div>
+                <div class="card-title"><span class="icon mx-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9.5 16.5h5"/></svg></span> Chatbot Tư Vấn Thần Kinh Học</div>
                 <div class="chat-messages" id="chatMessages">
                     <div class="message assistant">
                         <div class="message-avatar">🧠</div>
@@ -343,7 +489,7 @@
             </div>
             <div class="chat-sidebar">
                 <div class="glass-card">
-                    <div class="card-title"><span class="icon">⚡</span> Câu Hỏi Gợi Ý</div>
+                    <div class="card-title"><span class="icon mx-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7Z"/></svg></span> Câu Hỏi Gợi Ý</div>
                     <div class="quick-prompts">
                         <button class="prompt-btn" onclick="quickChat('Giải thích các loại sóng não Delta, Theta, Alpha, Beta, Gamma')">
                             🧠 Giải thích các loại sóng não
@@ -366,7 +512,7 @@
                     </div>
                 </div>
                 <div class="glass-card" id="chatAnalysisContext" style="display:none;">
-                    <div class="card-title"><span class="icon">📋</span> Context Phân Tích</div>
+                    <div class="card-title"><span class="icon mx-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/></svg></span> Context Phân Tích</div>
                     <p id="chatContextText" style="font-size:13px; color:var(--text-secondary);"></p>
                 </div>
             </div>
@@ -376,7 +522,7 @@
     <!-- ===== TAB 4: MCP SERVER ===== -->
     <div class="tab-panel" id="panel-mcp">
         <div class="glass-card" style="margin-bottom: 24px;">
-            <div class="card-title"><span class="icon">🔌</span> MCP Server Dashboard</div>
+            <div class="card-title"><span class="icon mx-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/><path d="M7 7h.01M7 17h.01"/></svg></span> MCP Server Dashboard</div>
             <div style="display:flex; gap: 24px; flex-wrap:wrap;">
                 <div>
                     <span style="color:var(--text-muted); font-size:13px;">Trạng thái</span>
@@ -404,11 +550,11 @@
             </div>
         </div>
 
-        <div class="card-title" style="margin-bottom: 16px;"><span class="icon">🛠️</span> MCP Tools</div>
+        <div class="card-title" style="margin-bottom: 16px;"><span class="icon mx-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14.5 6.5a4 4 0 0 1 5 5L11 20a2.1 2.1 0 0 1-3-3Z"/><path d="m6 4 4 4-2 2-4-4Z"/></svg></span> MCP Tools</div>
         <div class="mcp-grid" id="mcpToolsGrid"></div>
 
         <div class="glass-card" style="margin-top: 24px;">
-            <div class="card-title"><span class="icon">📜</span> MCP Logs</div>
+            <div class="card-title"><span class="icon mx-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 4h11a2 2 0 0 1 2 2v12a2 2 0 0 0 2 2H8a2 2 0 0 1-2-2V6"/><path d="M9 9h5M9 13h5"/></svg></span> MCP Logs</div>
             <div class="mcp-log" id="mcpLog">
                 <div class="mcp-log-entry">
                     <span class="mcp-log-time">[System]</span> Khởi tạo MCP Dashboard...
@@ -418,65 +564,20 @@
     </div>
 </main>
 
-<!-- ===== BRAIN ANALYSIS LOADING (rich, scoped to brain pipeline) ===== -->
-<div class="brain-loading-overlay" id="brainLoadingOverlay">
-    <div class="brain-loading-stage" aria-hidden="true">
-        <svg class="brain-loading-svg" viewBox="0 0 220 220" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-                <linearGradient id="bxGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%"  stop-color="#ec4899"/>
-                    <stop offset="50%" stop-color="#a855f7"/>
-                    <stop offset="100%" stop-color="#06b6d4"/>
-                </linearGradient>
-                <radialGradient id="bxCore" cx="50%" cy="50%" r="50%">
-                    <stop offset="0%"  stop-color="#ec4899" stop-opacity="0.6"/>
-                    <stop offset="80%" stop-color="#ec4899" stop-opacity="0"/>
-                </radialGradient>
-                <filter id="bxGlow"><feGaussianBlur stdDeviation="2.4"/></filter>
-            </defs>
-            <!-- outer skull rings -->
-            <circle class="bx-ring bx-ring-1" cx="110" cy="110" r="98" fill="none" stroke="url(#bxGrad)" stroke-width="0.8" stroke-dasharray="2 5"/>
-            <circle class="bx-ring bx-ring-2" cx="110" cy="110" r="85" fill="none" stroke="url(#bxGrad)" stroke-width="1"   stroke-dasharray="6 4"/>
-            <circle class="bx-ring bx-ring-3" cx="110" cy="110" r="70" fill="none" stroke="url(#bxGrad)" stroke-width="1.2"/>
-            <!-- soft core glow -->
-            <circle cx="110" cy="110" r="55" fill="url(#bxCore)"/>
-            <!-- neural network — dots + edges (pulse animated via CSS) -->
-            <g class="bx-edges" stroke="url(#bxGrad)" stroke-width="0.7" fill="none" opacity="0.55">
-                <line x1="80"  y1="85"  x2="110" y2="70"/>
-                <line x1="110" y1="70"  x2="140" y2="85"/>
-                <line x1="80"  y1="85"  x2="110" y2="110"/>
-                <line x1="140" y1="85"  x2="110" y2="110"/>
-                <line x1="110" y1="110" x2="85"  y2="135"/>
-                <line x1="110" y1="110" x2="135" y2="135"/>
-                <line x1="85"  y1="135" x2="135" y2="135"/>
-                <line x1="80"  y1="85"  x2="85"  y2="135"/>
-                <line x1="140" y1="85"  x2="135" y2="135"/>
-            </g>
-            <g class="bx-nodes" fill="#ec4899" filter="url(#bxGlow)">
-                <circle class="bx-node" cx="80"  cy="85"  r="3.5"/>
-                <circle class="bx-node" cx="110" cy="70"  r="3.5"/>
-                <circle class="bx-node" cx="140" cy="85"  r="3.5"/>
-                <circle class="bx-node bx-node-core" cx="110" cy="110" r="5"/>
-                <circle class="bx-node" cx="85"  cy="135" r="3.5"/>
-                <circle class="bx-node" cx="135" cy="135" r="3.5"/>
-            </g>
-            <!-- horizontal MRI scan line -->
-            <g class="bx-scan-group">
-                <line class="bx-scanline" x1="14" x2="206" y1="110" y2="110" stroke="#ff4488" stroke-width="1.5"/>
-                <rect class="bx-scanband" x="14" y="106" width="192" height="8" fill="url(#bxGrad)" opacity="0.35"/>
-            </g>
-            <!-- corner brackets (HUD feel) -->
-            <g stroke="#a855f7" stroke-width="1.4" fill="none">
-                <path class="bx-bracket" d="M16 32 L16 16 L32 16"/>
-                <path class="bx-bracket" d="M188 16 L204 16 L204 32"/>
-                <path class="bx-bracket" d="M204 188 L204 204 L188 204"/>
-                <path class="bx-bracket" d="M32 204 L16 204 L16 188"/>
-            </g>
-        </svg>
+</div><!-- /module-eeg -->
+
+<!-- ===== BRAIN ANALYSIS LOADING (app.js: startBrainLoading/stopBrainLoading) =====
+     Nằm ngoài #module-eeg: trước đây khối này bị ẩn theo module EEG nên
+     không bao giờ hiện khi đang ở trang U não. -->
+<div class="brain-loading-overlay mx-analysis-overlay" id="brainLoadingOverlay">
+    <div class="brain-loading-stage mx-analysis-stage" aria-hidden="true">
+        <span class="mx-loader-halo"></span>
+        <img src="ui/brain-loading.webp" alt="" width="368" height="377" decoding="async">
+        <span class="mx-scanline"></span>
     </div>
     <div class="brain-loading-meta">
-        <div class="brain-loading-eyebrow">NEURAL ANALYSIS · 3D U-NET</div>
-        <div class="brain-loading-step" id="brainLoadingStep">Khởi tạo pipeline...</div>
+        <div class="brain-loading-eyebrow">Phân tích thần kinh · 3D U-Net</div>
+        <div class="brain-loading-step" id="brainLoadingStep" role="status" aria-live="polite">Khởi tạo pipeline...</div>
         <div class="brain-loading-progress">
             <div class="brain-loading-bar" id="brainLoadingBar"></div>
         </div>
@@ -485,7 +586,7 @@
 </div>
 
 <!-- ===== LOADING OVERLAY (generic, EEG/Lung/Blood) ===== -->
-<div class="loading-overlay" id="loadingOverlay">
+<div class="loading-overlay mx-analysis-overlay" id="loadingOverlay" role="status" aria-live="polite">
     <div class="brain-loader">
         <div class="wave"></div>
         <div class="wave"></div>
@@ -501,38 +602,42 @@
 <!-- ===== TOAST CONTAINER ===== -->
 <div class="toast-container" id="toastContainer"></div>
 
-</div><!-- /module-eeg -->
+
 
 <!-- =========================================================== -->
 <!-- ===== MODULE: BRAIN TUMOR (MRI) ===== -->
 <!-- =========================================================== -->
 <div class="module-container hidden" id="module-brain">
-    <header class="module-header brain-accent">
-        <div class="module-header-left">
-            <div class="module-logo">🧠</div>
+    <section class="mx-hero mx-hero-brain">
+        <div class="mx-hero-copy">
+            <div class="mx-hero-badge" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M11 4.5C9.6 3 7 3.4 6.4 5.4 4.4 5.6 3.4 7.8 4.4 9.4 2.8 10.6 3 13.4 4.8 14.2c-.4 2.2 1.6 4 3.6 3.4.6 1.6 2.6 2 3.6 1V4.5Z"/><path d="M13 4.5c1.4-1.5 4-1.1 4.6.9 2 .2 3 2.4 2 4 1.6 1.2 1.4 4-.4 4.8.4 2.2-1.6 4-3.6 3.4-.6 1.6-2.6 2-3.6 1"/><circle cx="16" cy="11" r="1.6"/></svg>
+            </div>
             <div>
-                <h1>PHÁT HIỆN KHỐI U NÃO &amp; TRỰC QUAN HÓA <span class="accent-gradient">3D</span></h1>
-                <p>AI-Powered Brain Tumor Detection</p>
+                <p class="mx-eyebrow">Chuyên khoa thần kinh · MRI não</p>
+                <h1 class="mx-hero-title mx-hero-title-caps">Phát hiện khối u não &amp; trực quan hóa <span class="mx-accent">3D</span></h1>
+                <p class="mx-hero-sub">AI-Powered Brain Tumor Detection</p>
+                <div class="mx-hero-status">
+                    <div class="patient-chip mx-chip"><span>Mã bệnh nhân</span> <b id="brainPatientId">—</b></div>
+                    <div class="patient-chip mx-chip"><span>Ngày chụp MRI</span> <b id="brainScanDate">—</b></div>
+                </div>
             </div>
         </div>
-        <div class="module-header-right">
-            <div class="patient-chip"><span>Mã BN:</span> <b id="brainPatientId">—</b></div>
-            <div class="patient-chip"><span>Ngày chụp:</span> <b id="brainScanDate">—</b></div>
-        </div>
-    </header>
+        <img class="mx-hero-art" src="ui/brain-tumor.webp" alt="" aria-hidden="true" width="716" height="769" decoding="async">
+    </section>
 
-    <nav class="brain-tabs" role="tablist">
+    <!-- brain-tab / data-brain-tab giữ nguyên: app.js chuyển panel U-Net ↔ YOLOv8 -->
+    <nav class="brain-tabs mx-model-tabs" role="tablist" aria-label="Chế độ phân tích">
         <button class="brain-tab is-active" data-brain-tab="unet" type="button" role="tab">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="m21 16-9 5-9-5V8l9-5 9 5v8z"/><path d="M3.27 6.96 12 12.01l8.73-5.05"/><path d="M12 22.08V12"/>
             </svg>
             <span>Phân tích 3D · U-Net</span>
             <small>NIfTI · thể tích</small>
         </button>
         <button class="brain-tab" data-brain-tab="yolo" type="button" role="tab">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="3" y="3" width="18" height="18" rx="2"/>
-                <path d="M8 12h.01"/><path d="M12 12h.01"/><path d="M16 12h.01"/>
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M13 2 4 14h7l-1 8 9-12h-7Z"/>
             </svg>
             <span>Phát hiện nhanh · YOLOv8</span>
             <small>PNG · bbox + phân loại</small>
@@ -544,29 +649,34 @@
     <div class="tumor-grid brain-grid">
         <!-- Section 1: Input MRI Scan -->
         <section class="card section-input">
-            <div class="section-title"><span class="section-num">1</span> INPUT MRI SCAN</div>
+            <div class="section-title"><span class="section-num">1</span> Input MRI scan</div>
 
-            <div class="brain-input-modes">
-                <div class="brain-input-mode" id="brainInputMode2D">
+            <!-- Hai chế độ: app.js tự bật is-active theo đuôi file đã chọn.
+                 Bấm vào một chế độ chỉ mở hộp chọn file với bộ lọc tương ứng
+                 (mediai-ui.js), cùng một input và cùng logic xử lý. -->
+            <div class="brain-input-modes mx-mode-pick" role="group" aria-label="Chế độ dữ liệu MRI">
+                <button class="brain-input-mode" id="brainInputMode2D" type="button" data-pick="2d">
                     <span class="mode-dot"></span>
-                    <span class="mode-text"><b>Demo 2D</b> · 1 ảnh PNG/JPG → replicate to 4 channels</span>
-                </div>
-                <div class="brain-input-mode" id="brainInputModeNifti">
+                    <span class="mode-text"><b>Demo 2D</b><small>1 ảnh → 4 kênh</small></span>
+                </button>
+                <button class="brain-input-mode" id="brainInputModeNifti" type="button" data-pick="nifti">
                     <span class="mode-dot"></span>
-                    <span class="mode-text"><b>Chuẩn BraTS</b> · 4 file NIfTI (FLAIR/T1/T1c/T2)</span>
-                </div>
+                    <span class="mode-text"><b>Chuẩn BraTS</b><small>4 file NIfTI</small></span>
+                </button>
             </div>
 
+            <!-- data-label chỉ để CSS vẽ nhãn khi ô trống; app.js ghi nội dung vào .mri-slot-empty -->
             <div class="mri-views" id="brainMriViews">
-                <div class="mri-slot" data-slot="t1"><div class="mri-slot-empty">📎<br>T1</div></div>
-                <div class="mri-slot" data-slot="t1c"><div class="mri-slot-empty">📎<br>T1 Contrast</div></div>
-                <div class="mri-slot" data-slot="t2"><div class="mri-slot-empty">📎<br>T2</div></div>
-                <div class="mri-slot" data-slot="flair"><div class="mri-slot-empty">📎<br>FLAIR</div></div>
+                <div class="mri-slot" data-slot="t1" data-label="T1"><div class="mri-slot-empty">📎<br>T1</div></div>
+                <div class="mri-slot" data-slot="t1c" data-label="T1 Contrast"><div class="mri-slot-empty">📎<br>T1 Contrast</div></div>
+                <div class="mri-slot" data-slot="t2" data-label="T2"><div class="mri-slot-empty">📎<br>T2</div></div>
+                <div class="mri-slot" data-slot="flair" data-label="FLAIR"><div class="mri-slot-empty">📎<br>FLAIR</div></div>
             </div>
 
             <input type="file" id="brainFileInput" accept="image/*,.nii,.nii.gz" multiple hidden>
-            <button class="btn btn-primary btn-full" onclick="document.getElementById('brainFileInput').click()">
-                📎 Chọn MRI (1 ảnh hoặc 4 NIfTI: FLAIR/T1/T1c/T2)
+            <button class="btn btn-primary btn-full" onclick="document.getElementById('brainFileInput').click()" type="button">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1-.8-8.9A6 6 0 0 1 17.8 8 4.5 4.5 0 0 1 17 18"/><path d="m9 13 3-3 3 3M12 10v9"/></svg>
+                Chọn ảnh MRI
             </button>
 
             <!-- Model selector — hot-swap between Kaggle + 5 epoch checkpoints -->
@@ -582,27 +692,17 @@
                 <div class="brain-model-meta" id="brainModelMeta">—</div>
             </div>
 
-            <button class="btn btn-secondary btn-full" onclick="runBrainAnalysis()" style="margin-top:8px;">
-                🔍 Phân tích bằng 3D U-Net
+            <button class="btn btn-secondary btn-full mx-run-btn" onclick="runBrainAnalysis()" type="button">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5Z"/></svg>
+                Phân tích U-Net
             </button>
 
-            <div class="patient-info-box">
-                <div class="patient-info-title">THÔNG TIN BỆNH NHÂN</div>
-                <dl class="patient-info-list">
-                    <dt>ID bệnh nhân</dt><dd id="brainInfoId">—</dd>
-                    <dt>Tuổi</dt><dd id="brainInfoAge">—</dd>
-                    <dt>Giới tính</dt><dd id="brainInfoSex">—</dd>
-                    <dt>Ngày chụp</dt><dd id="brainInfoDate">—</dd>
-                    <dt>Triệu chứng</dt><dd id="brainInfoSymptom">—</dd>
-                    <dt>Tiền sử</dt><dd id="brainInfoHistory">—</dd>
-                </dl>
-            </div>
         </section>
 
         <!-- Section 1.5: Preprocessing Pipeline Preview (Kaggle-style 2×3 grid) -->
         <section class="card section-pipeline" id="brainPipelineCard" hidden>
             <div class="section-title">
-                <span class="section-num">2</span> PREPROCESSING PIPELINE
+                <span class="section-num mx-num-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 6h10M4 12h16M4 18h7"/><circle cx="17" cy="6" r="2"/><circle cx="14" cy="18" r="2"/></svg></span> Preprocessing pipeline
                 <span class="section-sub">FLAIR · T1 · T1ce · T2 → Segmentation</span>
             </div>
             <div class="pipeline-preview-wrap" id="brainPipelinePreviewWrap">
@@ -617,15 +717,19 @@
 
         <!-- Section 2: AI Detection -->
         <section class="card section-detection">
-            <div class="section-title"><span class="section-num">3</span> AI DETECTION &amp; SEGMENTATION</div>
+            <div class="section-title"><span class="section-num">2</span> AI detection &amp; segmentation</div>
 
             <div class="detection-canvas" id="brainDetectionCanvas">
-                <div class="detection-placeholder">Chưa có ảnh MRI — upload ảnh và bấm <b>Phân tích</b></div>
+                <div class="detection-placeholder mx-well-empty">
+                    <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="6" width="36" height="36" rx="9"/><path d="M6 17V9a3 3 0 0 1 3-3h8M31 6h8a3 3 0 0 1 3 3v8M42 31v8a3 3 0 0 1-3 3h-8M17 42H9a3 3 0 0 1-3-3v-8"/><circle cx="24" cy="24" r="7"/></svg>
+                    <b>Chưa có ảnh MRI</b>
+                    <span>Tải ảnh lên và bấm Phân tích để xem vùng phân đoạn</span>
+                </div>
             </div>
 
             <div class="detection-legend">
-                <span class="legend-dot red"></span> Tumor (Detected)
-                <span class="legend-dot green" style="margin-left:14px;"></span> Vùng phân đoạn (Segmentation)
+                <span class="mx-legend"><span class="legend-dot red"></span> Khối u (phát hiện)</span>
+                <span class="mx-legend"><span class="legend-dot green"></span> Vùng phân đoạn</span>
             </div>
 
             <div class="detection-stats">
@@ -678,7 +782,7 @@
 
         <!-- Section 3: 3D Visualization -->
         <section class="card section-viz">
-            <div class="section-title"><span class="section-num">4</span> 3D VISUALIZATION</div>
+            <div class="section-title"><span class="section-num">3</span> 3D visualization</div>
 
             <div class="viz-stage" id="brainVizStage">
                 <div class="brain-3d-mode-switch">
@@ -708,10 +812,9 @@
                 <div class="brain-3d-pane brain-custom3d-stage is-active" data-3d-pane="custom" id="brainCustom3DStage">
                     <canvas id="brainCustom3DCanvas"></canvas>
                     <div class="brain-custom3d-placeholder" id="brainCustom3DPlaceholder">
-                        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" opacity="0.4">
-                            <circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/>
-                        </svg>
-                        <span>Phân tích để xem khối u 3D</span>
+                        <span class="mx-spinner" aria-hidden="true"></span>
+                        <b>Đang tải mô hình não 3D</b>
+                        <span>Mô hình tương tác sẽ hiện ở đây, khối u được đặt vào sau khi phân tích</span>
                     </div>
                     <div class="brain-side-label custom-L" id="brainCustomLabelL">L</div>
                     <div class="brain-side-label custom-R" id="brainCustomLabelR">R</div>
@@ -726,25 +829,48 @@
                     <a href="https://sketchfab.com/3d-models/glass-brain-9bcd3705024146cb9b482bd65295f040" target="_blank" rel="noopener">Glass Brain</a>
                     · <a href="https://sketchfab.com/bathsheba" target="_blank" rel="noopener">Crystal Proteins</a>
                 </div>
+                <!-- Công cụ điều khiển mô hình 3D (mediai-ui.js nối vào OrbitControls
+                     của app.js; tự tắt khi đang xem Glass Brain Sketchfab) -->
+                <div class="viz-tools mx-viz-tools" id="mxVizTools" role="toolbar" aria-label="Điều khiển mô hình 3D">
+                    <button class="viz-tool" type="button" data-viz="rotate" aria-pressed="true" title="Bật/tắt tự xoay">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v4h-4"/></svg><small>Xoay</small>
+                    </button>
+                    <button class="viz-tool" type="button" data-viz="zoom-in" title="Phóng to">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2M11 8v6M8 11h6"/></svg><small>Phóng to</small>
+                    </button>
+                    <button class="viz-tool" type="button" data-viz="zoom-out" title="Thu nhỏ">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2M8 11h6"/></svg><small>Thu nhỏ</small>
+                    </button>
+                    <button class="viz-tool" type="button" data-viz="pan" aria-pressed="false" title="Kéo chuột trái để di chuyển mô hình">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3l-2.5 2.5M12 3l2.5 2.5M12 21l-2.5-2.5M12 21l2.5-2.5M3 12l2.5-2.5M3 12l2.5 2.5M21 12l-2.5-2.5M21 12l-2.5 2.5"/></svg><small>Di chuyển</small>
+                    </button>
+                    <button class="viz-tool" type="button" data-viz="reset" title="Đặt lại góc nhìn">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/></svg><small>Đặt lại</small>
+                    </button>
+                    <button class="viz-tool" type="button" data-viz="fullscreen" title="Toàn màn hình">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><small>Toàn màn hình</small>
+                    </button>
+                </div>
             </div>
 
-            <div class="viz-tools">
-                <button class="viz-tool" title="Xoay"><span>⟳</span><small>Xoay</small></button>
-                <button class="viz-tool" title="Zoom"><span>🔍</span><small>Zoom</small></button>
-                <button class="viz-tool" title="Pan"><span>✥</span><small>Pan</small></button>
-                <button class="viz-tool" title="Reset"><span>↺</span><small>Reset</small></button>
-            </div>
-
-            <div class="viz-slices brain-axis-views">
-                <div class="slice-thumb"><div class="slice-box" id="brainAxialView">Axial</div><small>Axial View</small></div>
-                <div class="slice-thumb"><div class="slice-box" id="brainSagittalView">Sagittal</div><small>Sagittal View</small></div>
-                <div class="slice-thumb"><div class="slice-box" id="brainCoronalView">Coronal</div><small>Coronal View</small></div>
-            </div>
         </section>
 
         <!-- Section 4: Tumor Analysis -->
         <section class="card section-analysis brain-analysis-card">
-            <div class="section-title"><span class="section-num">4</span> PHÂN TÍCH KHỐI U</div>
+            <div class="section-title"><span class="section-num">4</span> Phân tích khối u</div>
+
+            <!-- Vòng độ tin cậy: mediai-ui.js đọc đúng giá trị app.js ghi vào
+                 #brainConfidence, không tự tạo số liệu -->
+            <div class="mx-conf" id="mxConfRing" data-state="empty">
+                <svg viewBox="0 0 64 64" aria-hidden="true">
+                    <circle class="mx-conf-track" cx="32" cy="32" r="27"/>
+                    <circle class="mx-conf-arc" id="mxConfArc" cx="32" cy="32" r="27" pathLength="100"/>
+                </svg>
+                <div>
+                    <span class="mx-conf-k">Độ tin cậy</span>
+                    <b class="mx-conf-v" id="mxConfValue">Chưa có</b>
+                </div>
+            </div>
 
             <div class="analysis-row">
                 <div>
@@ -773,11 +899,36 @@
             </div>
         </section>
 
+        <!-- Thông tin bệnh nhân (app.js điền theo id, giữ nguyên) -->
+        <section class="card section-patient">
+            <div class="section-title"><span class="section-num mx-num-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.6 3.6-6 7-6s6.2 2.4 7 6"/></svg></span> Thông tin bệnh nhân</div>
+            <dl class="patient-info-list mx-patient-list">
+                    <dt>ID bệnh nhân</dt><dd id="brainInfoId">—</dd>
+                    <dt>Tuổi</dt><dd id="brainInfoAge">—</dd>
+                    <dt>Giới tính</dt><dd id="brainInfoSex">—</dd>
+                    <dt>Ngày chụp</dt><dd id="brainInfoDate">—</dd>
+                    <dt>Triệu chứng</dt><dd id="brainInfoSymptom">—</dd>
+                    <dt>Tiền sử</dt><dd id="brainInfoHistory">—</dd>
+                </dl>
+        </section>
+
+        <!-- Section 5: các lát cắt MRI (backend trả ảnh → app.js _setAxisView) -->
+        <section class="card section-slices">
+            <div class="section-title"><span class="section-num mx-num-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 12h16M12 4v16"/></svg></span> Lát cắt MRI
+                <span class="section-sub">Axial · Sagittal · Coronal</span>
+            </div>
+            <div class="viz-slices brain-axis-views">
+                <div class="slice-thumb"><div class="slice-box" id="brainAxialView">Axial</div><small>Axial view</small></div>
+                <div class="slice-thumb"><div class="slice-box" id="brainSagittalView">Sagittal</div><small>Sagittal view</small></div>
+                <div class="slice-thumb"><div class="slice-box" id="brainCoronalView">Coronal</div><small>Coronal view</small></div>
+            </div>
+        </section>
+
         <!-- Section 5 (NEW): Anatomy Simulation — 4-stage surgical workflow -->
         <section class="card section-anatomy">
             <div class="section-title">
-                <span class="section-num" style="background:linear-gradient(135deg,#a78bfa,#ff6b5a);">5</span>
-                MÔ PHỎNG GIẢI PHẨU 3D — TỪ NÃO ĐẾN ĐƯỜNG MỔ
+                <span class="section-num mx-num-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9Z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></svg></span>
+                Mô phỏng giải phẫu 3D: từ não đến đường mổ
                 <span class="anatomy-section-sub">Từ mô hình 3D đến đường mổ tối ưu và mô phỏng lấy u</span>
             </div>
 
@@ -1008,7 +1159,7 @@
 
         <!-- Section 6: Progression (was Section 5 before anatomy was added) -->
         <section class="card section-progression">
-            <div class="section-title"><span class="section-num">6</span> SO SÁNH &amp; THEO DÕI TIẾN TRIỂN</div>
+            <div class="section-title"><span class="section-num mx-num-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 5-6"/></svg></span> So sánh &amp; theo dõi tiến triển</div>
 
             <div class="progression-row">
                 <div class="timeline" id="brainTimeline">
@@ -1027,13 +1178,13 @@
 
         <!-- Section 7: Recommendations (was Section 6 before anatomy was added) -->
         <section class="card section-recommend brain-reco-card">
-            <div class="section-title"><span class="section-num">7</span> KHUYẾN NGHỊ (AI)</div>
+            <div class="section-title"><span class="section-num mx-num-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3Z"/></svg></span> Khuyến nghị (AI)</div>
 
             <ul class="reco-list" id="brainRecoList">
                 <li class="reco-item empty">Phân tích ảnh để nhận khuyến nghị AI</li>
             </ul>
 
-            <div class="disclaimer">⚠️ <b>Lưu ý:</b> Kết quả chỉ mang tính tham khảo, không thay thế chẩn đoán của bác sĩ.</div>
+            <div class="disclaimer"><b>Lưu ý:</b> Kết quả chỉ mang tính tham khảo, không thay thế chẩn đoán của bác sĩ.</div>
         </section>
     </div>
     </div><!-- /panel: unet -->
@@ -1042,25 +1193,27 @@
     <div class="brain-panel" data-brain-panel="yolo">
         <div class="yolo-grid">
             <section class="card yolo-input-card">
-                <div class="section-title"><span class="section-num" style="background:linear-gradient(135deg,#a78bfa,#8b5cf6);">⚡</span> PHÁT HIỆN NHANH (YOLOv8)</div>
+                <div class="section-title"><span class="section-num">1</span> Phát hiện nhanh (YOLOv8)</div>
 
                 <div class="yolo-canvas" id="yoloCanvas">
-                    <div class="detection-placeholder">📎 Upload 1 ảnh MRI slice 2D — YOLO sẽ vẽ bbox + class</div>
+                    <div class="detection-placeholder mx-well-empty"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="6" width="36" height="36" rx="9"/><rect x="15" y="15" width="18" height="18" rx="3"/></svg><b>Chưa có ảnh MRI</b><span>Tải 1 lát cắt MRI 2D, YOLOv8 sẽ vẽ khung và phân loại</span></div>
                 </div>
 
                 <input type="file" id="yoloFileInput" accept="image/*" hidden>
-                <button class="btn btn-primary btn-full" onclick="document.getElementById('yoloFileInput').click()" style="margin-top:12px;">
-                    📎 Chọn ảnh MRI (PNG/JPG)
+                <button class="btn btn-primary btn-full" onclick="document.getElementById('yoloFileInput').click()" type="button">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1-.8-8.9A6 6 0 0 1 17.8 8 4.5 4.5 0 0 1 17 18"/><path d="m9 13 3-3 3 3M12 10v9"/></svg>
+                    Chọn ảnh MRI <small>PNG/JPG</small>
                 </button>
-                <button class="btn btn-secondary btn-full" onclick="runBrainYolo()" style="margin-top:8px;">
-                    ⚡ Phát hiện bằng YOLOv8
+                <button class="btn btn-secondary btn-full mx-run-btn" onclick="runBrainYolo()" type="button">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7Z"/></svg>
+                    Phát hiện bằng YOLOv8
                 </button>
 
                 <div id="yoloStatus" class="yolo-status" hidden></div>
             </section>
 
             <section class="card yolo-result-card">
-                <div class="section-title"><span class="section-num" style="background:linear-gradient(135deg,#a78bfa,#8b5cf6);">📊</span> KẾT QUẢ DETECTION</div>
+                <div class="section-title"><span class="section-num">2</span> Kết quả detection</div>
 
                 <div class="yolo-summary" id="yoloSummary">
                     <div class="meta-label">Tổng số đối tượng phát hiện</div>
@@ -1091,31 +1244,23 @@
 <!-- ===== MODULE: LUNG TUMOR (CT) ===== -->
 <!-- =========================================================== -->
 <div class="module-container hidden" id="module-lung">
-    <header class="module-header lung-accent">
-        <div class="module-header-left">
-            <div class="module-logo">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M6.081 20c1.612 0 2.919-1.335 2.919-2.98v-6.054C9 9.32 7.717 8 6.135 8h-.07C4.482 8 3.196 9.342 3.196 10.997 3.196 12.62 4 14 5.5 14"/>
-                    <path d="M17.919 20c-1.612 0-2.919-1.335-2.919-2.98v-6.054C15 9.32 16.283 8 17.865 8h.07c1.583 0 2.869 1.342 2.869 2.997 0 1.623-.804 3.003-2.304 3.003"/>
-                    <path d="M12 2v18"/>
-                    <path d="M12 20a4 4 0 0 0 4-4"/>
-                    <path d="M12 20a4 4 0 0 1-4-4"/>
-                </svg>
+    <section class="mx-hero mx-hero-lung">
+        <div class="mx-hero-copy">
+            <div class="mx-hero-badge" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M6.1 20c1.6 0 2.9-1.3 2.9-3v-6C9 9.3 7.7 8 6.1 8 4.5 8 3.2 9.3 3.2 11c0 1.6.8 3 2.3 3"/><path d="M17.9 20c-1.6 0-2.9-1.3-2.9-3v-6c0-1.7 1.3-3 2.9-3 1.6 0 2.9 1.3 2.9 3 0 1.6-.8 3-2.3 3"/><path d="M12 2v18"/></svg>
             </div>
             <div>
-                <h1>Phân tích phổi <span class="accent-gradient cyan">AI</span></h1>
-                <p>DeepLabV3-ResNet50 · LIDC-IDRI · Trực quan hoá 3D</p>
+                <p class="mx-eyebrow">Chuyên khoa hô hấp · CT ngực</p>
+                <h1 class="mx-hero-title mx-hero-title-caps">Định vị nốt phổi &amp; trực quan hóa <span class="mx-accent">3D</span></h1>
+                <p class="mx-hero-sub">DeepLabV3-ResNet50 · LIDC-IDRI</p>
+                <div class="mx-hero-status">
+                    <div class="patient-chip mx-chip"><span>Mã bệnh nhân</span> <b id="lungPatientId">—</b></div>
+                    <div class="patient-chip mx-chip"><span>Ngày chụp CT</span> <b id="lungScanDate">—</b></div>
+                </div>
             </div>
         </div>
-        <div class="module-header-right">
-            <div class="patient-chip"><span>Mã BN</span> <b id="lungPatientId">—</b></div>
-            <div class="patient-chip"><span>Ngày chụp</span> <b id="lungScanDate">—</b></div>
-            <button class="btn btn-secondary btn-small">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;vertical-align:-2px;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
-                Xem báo cáo
-            </button>
-        </div>
-    </header>
+        <img class="mx-hero-art" src="ui/lung.webp" alt="" aria-hidden="true" width="761" height="809" decoding="async">
+    </section>
 
     <!-- Patient summary strip — appears once an analysis is run -->
     <section class="lung-summary-strip" id="lungSummaryStrip" hidden>
@@ -1496,18 +1641,22 @@
 <!-- ===== MODULE: BLOOD TEST ===== -->
 <!-- =========================================================== -->
 <div class="module-container hidden" id="module-blood">
-    <header class="module-header blood-accent">
-        <div class="module-header-left">
-            <div class="module-logo">🩸</div>
+    <section class="mx-hero mx-hero-blood">
+        <div class="mx-hero-copy">
+            <div class="mx-hero-badge" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11Z"/></svg>
+            </div>
             <div>
-                <h1>PHÂN TÍCH XÉT NGHIỆM MÁU <span class="accent-gradient pink">AI</span></h1>
-                <p>AI-Powered Blood Test Analysis — CBC + Sinh hoá + Nguy cơ bệnh</p>
+                <p class="mx-eyebrow">Chuyên khoa huyết học · Xét nghiệm</p>
+                <h1 class="mx-hero-title mx-hero-title-caps">Phân tích xét nghiệm máu &amp; nguy cơ bệnh <span class="mx-accent">AI</span></h1>
+                <p class="mx-hero-sub">CBC · Sinh hóa · Đánh giá nguy cơ theo chuyên khoa</p>
+                <div class="mx-hero-status">
+                    <div class="patient-chip mx-chip"><span>Ngày xét nghiệm</span> <b id="bloodTestDate">—</b></div>
+                </div>
             </div>
         </div>
-        <div class="module-header-right">
-            <div class="patient-chip"><span>Ngày xét nghiệm:</span> <b id="bloodTestDate">—</b></div>
-        </div>
-    </header>
+        <img class="mx-hero-art" src="ui/blood.webp" alt="" aria-hidden="true" width="705" height="860" decoding="async">
+    </section>
 
     <div class="blood-grid">
         <!-- Section 1: Input form -->
@@ -1841,19 +1990,23 @@
 
 <!-- ===== MODULE: SPINE — TotalSegmentator (Phase 1a scaffold) ===== -->
 <div class="module-container hidden" id="module-spine">
-    <header class="module-header" style="border-bottom-color: rgba(6,182,212,0.4);">
-        <div class="module-header-left">
-            <div class="module-logo">🦴</div>
+    <section class="mx-hero mx-hero-spine">
+        <div class="mx-hero-copy">
+            <div class="mx-hero-badge" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="4" rx="1.5"/><rect x="7" y="9" width="10" height="4" rx="1.5"/><rect x="6" y="15" width="12" height="4" rx="1.5"/></svg>
+            </div>
             <div>
-                <h1>PHÂN TÍCH CỘT SỐNG <span class="accent-gradient cyan">3D</span></h1>
-                <p>AI-Powered Spine Segmentation — TotalSegmentator (24 đốt sống C1-L5 + xương lân cận)</p>
+                <p class="mx-eyebrow">Chuyên khoa chấn thương chỉnh hình · CT cột sống</p>
+                <h1 class="mx-hero-title mx-hero-title-caps">Phân đoạn cột sống &amp; trực quan hóa <span class="mx-accent">3D</span></h1>
+                <p class="mx-hero-sub">TotalSegmentator · 24 đốt sống C1 đến L5 và xương lân cận</p>
+                <div class="mx-hero-status">
+                    <div class="patient-chip mx-chip"><span>Mã bệnh nhân</span> <b id="spinePatientId">—</b></div>
+                    <div class="patient-chip mx-chip"><span>Phương thức</span> <b id="spineModality">CT</b></div>
+                </div>
             </div>
         </div>
-        <div class="module-header-right">
-            <div class="patient-chip"><span>Mã BN:</span> <b id="spinePatientId">—</b></div>
-            <div class="patient-chip"><span>Modality:</span> <b id="spineModality">CT</b></div>
-        </div>
-    </header>
+        <img class="mx-hero-art" src="ui/spine.webp" alt="" aria-hidden="true" width="378" height="995" decoding="async">
+    </section>
 
     <div class="install-banner" style="margin: 16px 24px 0;" id="spineModeBanner">
         <div class="ib-icon">⚙️</div>
@@ -2208,6 +2361,7 @@
 </div><!-- /module-breast -->
 
 <script src="js/app.js"></script>
+<script src="js/mediai-ui.js"></script>
 <script src="js/anatomy.js" defer></script>
 </body>
 </html>
